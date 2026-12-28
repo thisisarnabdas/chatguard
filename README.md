@@ -179,4 +179,12 @@ CMakeLists.txt                 Standalone and add_subdirectory build
 
 ## License and attribution
 
+Copyright (C) 2026 Arnab Das.
+
 ChatGuard is licensed under **GPL-3.0-or-later**. The model was trained with synthetic examples plus the CC BY 4.0 datasets listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The model and documentation include dataset attribution and modification notes as required by CC BY 4.0.
+
+<div align="center">
+
+Copyright &copy; 2026 **Arnab Das**. Licensed under GPL-3.0-or-later.
+
+</div>
