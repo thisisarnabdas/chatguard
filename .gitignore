@@ -1,0 +1,9 @@
+# Build outputs and local training state
+build/
+distill_work/
+assets_stage2/
+.venv/
+__pycache__/
+*.pyc
+*.tmp
+*.part
