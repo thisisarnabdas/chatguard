@@ -41,7 +41,8 @@ a worker thread. Rules live in `core/ModerationEngine.cpp` and mirror in
 
 ## Build and test
 
-Needs Qt 6.12.0 (`Core`, `Qml`, `Quick`, `Test`), CMake 3.21+, C++23, and Ninja.
+Needs Qt 6.12.x (`Core`, `Qml`, `Quick`, `Test`; 6.12.0 pinned on Android),
+CMake 3.21+, C++23, and Ninja.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

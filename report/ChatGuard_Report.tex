@@ -50,7 +50,7 @@
   colorlinks=true, linkcolor=CGTealDark, citecolor=CGBlue,
   urlcolor=CGTealDark, anchorcolor=CGTeal,
   bookmarksnumbered=true, bookmarksopen=true,
-  pdftitle={ChatGuard: Technical Report (v1.1.1)},
+  pdftitle={ChatGuard: Technical Report (v1.1.2)},
   pdfauthor={Arnab Das},
   pdfsubject={Offline multilingual text moderation engine},
   pdfkeywords={ChatGuard, moderation, NLP, Bengali, Banglish, Qt, C++23, CGM v2},
@@ -162,7 +162,7 @@
 \noindent{\color{CGTeal}\rule{\textwidth}{3pt}}
 \vspace{0.95cm}
 
-{\large\scshape\color{CGTealDark}Technical Report\ \textbar\ System Design and Evaluation\ \textbar\ v1.1.1\par}
+{\large\scshape\color{CGTealDark}Technical Report\ \textbar\ System Design and Evaluation\ \textbar\ v1.1.2\par}
 
 \vspace{1.15cm}
 
@@ -201,13 +201,13 @@ apps through a shared canonical tree.
 \centering\small
 \begin{tabularx}{0.94\textwidth}{@{}>{\bfseries\color{CGTealDark}}l X@{}}
 \toprule
-Version & ChatGuard v1.1.1 (standalone C++ library and QML adapter) \\
+Version & ChatGuard v1.1.2 (standalone C++ library and QML adapter) \\
 Hosts & Moodboost desktop and Moodboost Android (Anonymous Tor Chat) \\
 Languages & English, Bengali script, Banglish (Romanized Bangla) \\
 Model & \id{assets/chatguard_stage1.bin} (CGM v2, 1{,}280{,}072~B, 80{,}000~features) \\
 Policy bands & English 0.35/0.65 \quad Bangla 0.50/0.80 \quad Banglish 0.50/0.85 \\
 Distress protection & First-person distress: Block $\rightarrow$ Nudge, never locks \\
-Runtime & Qt 6.12.0, C++23, CMake $\geq 3.21$, Ninja \\
+Runtime & Qt 6.12.x, C++23, CMake $\geq 3.21$, Ninja \\
 License & GNU GPL v3.0 or later (GPL-3.0-or-later) \\
 \bottomrule
 \end{tabularx}
@@ -260,7 +260,7 @@ release checks. Table~\ref{tab:summary} lists the main figures.
 \begin{table}[H]
 \centering
 \small
-\caption{Key figures for ChatGuard v1.1.1.}
+\caption{Key figures for ChatGuard v1.1.2.}
 \label{tab:summary}
 \begin{tabularx}{\textwidth}{@{}l r X@{}}
 \toprule
@@ -276,9 +276,11 @@ Source footprint & 29 files, 7{,}290 lines & Core, Python, QML, and tests; sync 
 \end{table}
 
 Version 1.1.0 removed the optional second-stage neural classifier entirely, so
-the engine now has one scoring model. Version 1.1.1 keeps that tree and fixes
-the module sync script so its file list and Android profile work the same way
-on Windows, macOS, and Linux.
+the engine now has one scoring model. Version 1.1.2 keeps that tree and accepts
+any Qt 6.12.x release for desktop and standalone builds while Android keeps
+the 6.12.0 pin. It also includes the 1.1.1 fix that made the module sync
+script's file list and Android profile work the same way on Windows, macOS,
+and Linux.
 
 % ===========================================================================
 \chapter{How ChatGuard Moderates a Message}
@@ -637,8 +639,8 @@ from \id{eval/RESULTS.md}; the evaluation script can be rerun with
 
 \section{Build and embedding}
 
-The standalone build needs Qt 6.12.0 (Core, Qml, Quick, Test), CMake 3.21 or
-newer, a C++23 compiler, and Ninja. It produces a static library named
+The standalone build needs Qt 6.12.x (Core, Qml, Quick, Test; Android pins
+6.12.0), CMake 3.21 or newer, a C++23 compiler, and Ninja. It produces a static library named
 \id{chatguard\_moderation}, aliased as \code{Moodboost::ChatGuard}, linked to Qt
 Core; the QML adapter is an interface target using Qt Qml. Android builds are
 core-only: the \id{ANDROID} CMake flag turns the QML adapter off, so the
@@ -663,7 +665,7 @@ library \id{chatguard\_resources}, the desktop QML target
 \id{chatguard\_qml} (\code{Moodboost::ChatGuardQml}), the test name
 \id{tst\_moderation}, the resource path above, the namespace
 \code{moodboost::chatguard}, the QML type \id{ChatModerator}, and the public
-compile definition \id{CHATGUARD\_VERSION} (currently \code{"1.1.1"}). The
+compile definition \id{CHATGUARD\_VERSION} (currently \code{"1.1.2"}). The
 build options \id{CHATGUARD\_BUILD\_TESTS} and
 \id{CHATGUARD\_BUILD\_QML\_ADAPTER} follow the host; the QML adapter is on by
 default for desktop and off for Android.
@@ -677,7 +679,8 @@ material stays in the canonical repository only. The profile is detected from
 changed files and refuses to overwrite them unless \code{--force} is given
 after review. Files left over from an older layout are listed for manual
 deletion. Version 1.1.1 fixed Windows path handling so the manifest keys,
-stale-file list, and Android exclusion behave the same on every platform.
+stale-file list, and Android exclusion behave the same on every platform. Version 1.1.2 relaxes the CMake Qt check to 6.12.x
+for desktop and standalone builds while Android still requires 6.12.0.
 
 A future update follows a short loop: make the change in canonical ChatGuard
 only, update the model pin and version when needed (patch for a fix, minor for
@@ -738,7 +741,7 @@ check scores on local examples and keep human review and appeals in reach.
 ChatGuard is Copyright \copyright\ 2026 Arnab Das and is licensed under the
 GNU General Public License, version 3 or later (GPL-3.0-or-later). The full
 text is in \id{LICENSE}; the short notice is in \id{COPYRIGHT}. The runtime
-dependency is Qt 6.12.0 (LGPL-3.0-only or GPL-3.0-only, The Qt Company Ltd.);
+dependency is Qt 6.12.x (LGPL-3.0-only or GPL-3.0-only, The Qt Company Ltd.);
 the standalone tests also use Qt Test.
 
 The model was trained on synthetic examples plus three external datasets

@@ -48,9 +48,10 @@ Hosts never carry forked ChatGuard edits.
   header (English 0.35/0.65, Bangla 0.50/0.80, Banglish 0.50/0.85),
   first-person distress downgraded Block -> Nudge (`distress_protection`,
   never lock). Hosts need no threshold code.
-- Qt 6.12.0 exactly, C++23. Android build is core-only: Qt Core only, no
-  QML adapter, hidden visibility/PIC/function sections for dead-strip.
-  This is automatic via the `ANDROID` CMake variable; hosts set nothing.
+- Qt 6.12.x for desktop and standalone builds (6.12.0 pinned exactly on
+  Android), C++23. Android build is core-only: Qt Core only, no QML adapter,
+  hidden visibility/PIC/function sections for dead-strip. This is automatic
+  via the `ANDROID` CMake variable; hosts set nothing.
 
 ## Inputs you need
 
@@ -67,7 +68,7 @@ Hosts never carry forked ChatGuard edits.
    ```
    Expected: identical hash
    `b841ec71cc9f7eee6ec0c97685c85293bb0671a023ff4110c24683b3e4a9cfd4`
-   for version 1.1.1 (future versions: hash in the header wins).
+   for version 1.1.2 (future versions: hash in the header wins).
    On Windows use `Get-FileHash assets\chatguard_stage1.bin`.
 2. Dry-run the sync and read the full report:
    ```sh
@@ -104,7 +105,7 @@ Hosts never carry forked ChatGuard edits.
 
 ## Verification: desktop
 
-Use the host's normal preset/toolchain (Qt 6.12.0, Clang+lld, C++23).
+Use the host's normal preset/toolchain (Qt 6.12.x, Clang+lld, C++23).
 Generic form:
 ```sh
 cmake -S /path/to/host -B /path/to/host/build -G Ninja \
@@ -133,7 +134,7 @@ Expected: pass, no new warnings from `moderation/`.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_PREFIX_PATH=<Qt 6.12.0 path>
+  -DCMAKE_PREFIX_PATH=<Qt 6.12.x path>
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
@@ -170,8 +171,9 @@ Expected: `tst_moderation` passes.
   `git status` shows changes outside `moderation/` (it must not).
 - Model hash mismatch: stop. Do not sync a model that does not match the
   pinned hash in the version header.
-- Qt version mismatch: ChatGuard pins Qt 6.12.0 exactly. Report; do not
-  relax the pin inside a host copy.
+- Qt version mismatch: ChatGuard supports Qt 6.12.x for desktop and
+  standalone builds, and Android pins 6.12.0 exactly. Report; do not relax a
+  host's pin inside a host copy.
 
 ## Rollback
 
