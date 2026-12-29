@@ -19,7 +19,7 @@ abuse:
   categories excluded)
 
 Output is a JSONL file with {"text": ..., "label": 0|1, "source": ...} rows
-that train_stage1.py / distill_stage2_to_stage1.py consume through
+that retrain.py consumes through
 --external-corpus.
 
 Usage:

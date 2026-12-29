@@ -2,13 +2,10 @@
 #include "ChatModerator.h"
 
 #include "core/ModerationEngine.h"
-#include "core/Stage2OnnxModel.h"
 
-#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QMetaObject>
-#include <QStandardPaths>
 
 #include <optional>
 #include <utility>
@@ -47,13 +44,6 @@ public slots:
 
         ModerationEngineOptions options;
         options.useDefaultBlocklist = true;
-        options.stage2.enabled = Stage2OnnxModel::compiledWithStage2();
-        if (options.stage2.enabled) {
-            const QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-            options.stage2.modelPath = QDir(base).filePath(QStringLiteral("chatguard_stage2.onnx"));
-            options.stage2.vocabPath =
-                QDir(base).filePath(QStringLiteral("chatguard_stage2.vocab.txt"));
-        }
         const auto* raw = reinterpret_cast<const std::byte*>(bytes.constData());
         auto loaded = ModerationEngine::loadFromBytes(
             std::span<const std::byte>(raw, static_cast<std::size_t>(bytes.size())), options);

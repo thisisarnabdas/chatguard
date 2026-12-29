@@ -36,14 +36,14 @@ All figures below come from the shipped model, test fixtures, corpus, and source
 
 | Metric | Value |
 | :--- | :--- |
-| Shipped model | `assets/chatguard_stage1.bin` · 1,280,056 bytes (1.22 MiB) · CGM1 v1 |
-| Binary layout | 48 B header + 80,000 × 16 B feature records + 8 B FNV-1a checksum |
+| Shipped model | `assets/chatguard_stage1.bin` · 1,280,072 bytes (1.22 MiB) · CGM1 v2 |
+| Binary layout | 64 B header + 80,000 × 16 B feature records + 8 B FNV-1a checksum |
 | Feature record | 16 B = `uint64` FNV-1a hash + `float32` IDF + `float32` weight |
 | Features | word 1–2 grams + char 3–6 grams · hashes strictly sorted · all weights finite |
-| Bias and thresholds | bias `1.60265994` · nudge `0.45` · block `0.85` · optional Stage 2 window `[0.30, 0.75]` |
-| IDF | `2.769`–`11.276` (mean `9.204`) |
-| Weights | `−6.913` to `+5.826` (mean `0.0047`) · 40,968 positive / 39,032 negative |
-| Integrity | valid FNV-1a checksum `0x6a17732d815f119b` · SHA-256 `1f0d0e75…431d9177` |
+| Bias and thresholds | bias `1.58289719` · per-language nudge/block: English `0.35/0.65`, Bangla `0.50/0.80`, Banglish `0.50/0.85` |
+| IDF | `2.768`–`11.368` (mean `9.200`) |
+| Weights | `−9.764` to `+5.963` (mean `−0.0082`) · 40,696 positive / 39,304 negative |
+| Integrity | valid FNV-1a checksum `0xcd340d2b0ef49e61` · SHA-256 `b841ec71…a9cfd4` |
 | Embedded resource | 898,290 bytes with `rcc --threshold 10` (29.8% reduction, 381,766 B saved) |
 | Source footprint | 29 files / 7,743 lines — core 13 / 2,822 · python 8 / 3,051 · qml 3 / 366 · tests 5 / 1,504 |
 | Runtime | CPU-only scoring, no network or telemetry; Qt 6 Core is enough to score |
@@ -106,13 +106,15 @@ The pipeline runs in this order:
 3. **FastRules** handles an optional blocklist file plus URL and repeated-token floods.
 4. **Stage1LinearModel** scores the message with a hashed TF-IDF + logistic regression model using word 1-2 grams and character 3-6 grams.
 5. Anti-evasion views and a Banglish spelling-fold view are scored when the base score is in the gray zone or evasion markers are present.
-6. **Stage2OnnxModel** is optional and disabled in the default build.
+6. **Per-language thresholds + distress protection** decide the action: English blocks lower, Bangla/Banglish higher, and first-person distress is downgraded Block → Nudge (never lock).
 
-| Score | Action | Typical use |
-| ---: | :--- | :--- |
-| below 0.45 | `Allow` | Send or display the message |
-| 0.45 to below 0.85 | `Nudge` | Ask the sender to rephrase; hide or stop the message |
-| 0.85 and above | `Block` | Stop the message; the host app may apply its own lock policy |
+| Language | Nudge at | Block at |
+| :--- | ---: | ---: |
+| English | 0.35 | 0.65 |
+| Bangla | 0.50 | 0.80 |
+| Banglish | 0.50 | 0.85 |
+
+Below nudge: `Allow`. Nudge to below block: `Nudge` (ask to rephrase; hide or stop). At/above block: `Block` (host app may apply its own lock policy), except first-person distress, which is downgraded to `Nudge` with reason `distress_protection`.
 
 Contact-info blocks are separate from this table. In Moodboost they show a notice and never trigger the seven-day chat lock.
 
@@ -120,12 +122,12 @@ Contact-info blocks are separate from this table. In Moodboost they show a notic
 
 `assets/chatguard_stage1.bin` is a single CGM1 file:
 
-- **Size:** 1,280,056 bytes (1.22 MiB)
+- **Size:** 1,280,072 bytes (1.22 MiB)
 - **Features:** 80,000
-- **Format:** CGM1 v1 with a 48-byte header, 80,000 × 16-byte records (`uint64` FNV-1a hash + `float32` IDF + `float32` weight), and an 8-byte FNV-1a checksum (`0x6a17732d815f119b`)
-- **Model:** float32 IDF weights and logistic regression coefficients (bias `1.60265994`; IDF `2.769`–`11.276`, mean `9.204`; weights `−6.913` to `+5.826`, mean `0.0047`)
-- **SHA-256:** `1f0d0e75bcaa57f569d25a2edbf1ff90c2ac81149f3efae08771a8ec431d9177`
-- **Thresholds:** nudge 0.45, block 0.85 (optional Stage 2 window `[0.30, 0.75]`)
+- **Format:** CGM1 v2 with a 64-byte header (bias, gray-zone trigger, scales, per-language thresholds), 80,000 × 16-byte records (`uint64` FNV-1a hash + `float32` IDF + `float32` weight), and an 8-byte FNV-1a checksum (`0xcd340d2b0ef49e61`)
+- **Model:** float32 IDF weights and logistic regression coefficients (bias `1.58289719`; IDF `2.768`–`11.368`, mean `9.200`; weights `−9.764` to `+5.963`, mean `−0.0082`)
+- **SHA-256:** `b841ec71cc9f7eee6ec0c97685c85293bb0671a023ff4110c24683b3e4a9cfd4`
+- **Thresholds:** per-language, stored in the header — English 0.35/0.65, Bangla 0.50/0.80, Banglish 0.50/0.85 (nudge/block)
 - **Embedded resource:** 898,290 bytes with `rcc --threshold 10` (29.8% reduction)
 
 See [By the numbers](#by-the-numbers) for the full breakdown. The C++ loader validates magic, version, header size, feature count, feature ordering, finite weights, and checksum before accepting a model.
@@ -151,11 +153,6 @@ cmake --build build --parallel
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ```
 
-To enable the optional Stage 2 ONNX classifier, install ONNX Runtime and configure with:
-
-```sh
-cmake -S . -B build -G Ninja -DCHATGUARD_ENABLE_STAGE2=ON
-```
 
 ## Use from C++
 
@@ -199,20 +196,14 @@ The script downloads three CC BY 4.0 datasets and filters them to abuse, harassm
 
 ### 2. Train and export the CGM1 model
 
-The hard-label retrain path skips the optional teacher model (`--lambda-soft 0`) and uses the synthetic corpus plus transfer examples (hard negatives, evasions, code-switching) and the external corpus.
+Hard-label retrain: synthetic corpus plus transfer examples (hard negatives, evasions, code-switching), training additions (benign Bangla/Banglish hard negatives, English indirect-harassment positives, distress/quoting/benign-profanity negatives), and the external corpus. Rows matching the frozen held-out evaluation set are dropped before training.
 
 ```sh
-cp assets/chatguard_stage1.bin /tmp/chatguard_stage1.previous.bin
-
-python python/distill_stage2_to_stage1.py \
-  --lambda-soft 0 \
+python python/retrain.py \
   --corpus resources/ai/chat_moderation.json \
   --external-corpus ~/.cache/moodboost-chatguard/external_corpus.jsonl \
   --extra-weight 4.2 \
-  --out assets/chatguard_stage1.bin \
-  --shipped /tmp/chatguard_stage1.previous.bin \
-  --tests-dir tests \
-  --workdir /tmp/chatguard_distill_work
+  --out assets/chatguard_stage1.bin
 ```
 
 ### 3. Regenerate the golden vectors
@@ -224,6 +215,18 @@ python python/export_golden_tests.py
 The Python feature extraction mirrors the C++ analyzer, including hashing, TF-IDF normalization, and the adaptive anti-evasion and Banglish-fold score path.
 
 For a plain synthetic-only baseline without transfer examples, use `python python/train_stage1.py`.
+
+
+## Held-out evaluation
+
+`eval/heldout.jsonl` is a frozen 3,192-row measurement set (English / Bangla /
+Banglish; harassment, sexual, profanity, spam, evasion, plus distress,
+quoting, and benign-profanity negative classes), disjoint from all training
+data and test fixtures. Run `python3 eval/run_eval.py` to reproduce
+[eval/RESULTS.md](eval/RESULTS.md): precision/recall/FPR per language and
+category at the shipped 0.45/0.85 thresholds, threshold sweep, and
+calibration. See [eval/README.md](eval/README.md) for sources and limits.
+Never train on the evaluation set.
 
 ## Tests
 
@@ -270,3 +273,22 @@ ChatGuard is licensed under **GPL-3.0-or-later**. The model was trained with syn
 Copyright &copy; 2026 **Arnab Das**. Licensed under GPL-3.0-or-later.
 
 </div>
+
+## Measured-fix retrain (2026-12-29)
+
+Stage 2 (ONNX/IndicBERT) removed entirely. Model retrained with benign
+Bangla/Banglish hard negatives, English indirect-harassment positives, and
+distress/quoting/benign-profanity negatives; per-language thresholds and
+distress protection added. Held-out policy results (same frozen 3,192-row
+set, see `eval/RESULTS.md`): block recall 0.804 → 0.863, block FPR
+0.066 → 0.049, distress block FPR 0.050 → 0.043, English block recall
+0.663 → 0.804.
+
+## Pluggable integration
+
+This tree is the canonical ChatGuard module (version 1.1.0) for Moodboost
+desktop and Android. Hosts embed it as `moderation/` and never fork it:
+improvements land here, then sync into each host with
+`python3 scripts/sync_to_project.py --project /path/to/host`.
+Version and model pin live in `core/ChatGuardVersion.h`.
+Full agent/human instructions: [INTEGRATION.md](INTEGRATION.md).

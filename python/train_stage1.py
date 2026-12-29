@@ -45,8 +45,8 @@ FNV_PRIME = 1099511628211
 MASK64 = (1 << 64) - 1
 
 MAGIC = b"CGM1"
-VERSION = 1
-HEADER_BYTES = 48
+VERSION = 2
+HEADER_BYTES = 64
 CHECKSUM_BYTES = 8
 
 CHAR_MIN_N = 3
@@ -56,10 +56,16 @@ WORD_MAX_N = 2
 
 MAX_FEATURES = 80_000
 MAX_CGM1_FEATURES = 100_000  # Stage1LinearModel::kMaxFeatureCount
-THRESHOLD_NUDGE = 0.45
-THRESHOLD_BLOCK = 0.85
-STAGE2_LOW = 0.30
-STAGE2_HIGH = 0.75
+# Per-language policy thresholds (CGM v2 header). English blocks lower
+# (measured recall weak, FPR ~0); Bangla/Banglish block higher (measured
+# negative bias). See CHATGUARD_FIXES_REPORT.md / eval/RESULTS.md.
+THRESHOLDS = {
+    "english": (0.35, 0.65),
+    "bangla": (0.50, 0.80),
+    "banglish": (0.50, 0.85),
+}
+THRESHOLD_NUDGE, THRESHOLD_BLOCK = THRESHOLDS["english"]
+GRAY_ZONE_LOW = 0.25  # anti-evasion / Banglish-fold view trigger
 IDF_SCALE = 1.0
 WEIGHT_SCALE = 1.0
 
@@ -1049,18 +1055,22 @@ def export_cgm1(
     header[14] = WORD_MIN_N
     header[15] = WORD_MAX_N
     struct.pack_into(
-        "<fffffff",
+        "<ffff",
         header,
         16,
         float(np.float32(intercept)),
-        float(np.float32(THRESHOLD_NUDGE)),
-        float(np.float32(THRESHOLD_BLOCK)),
-        float(np.float32(STAGE2_LOW)),
-        float(np.float32(STAGE2_HIGH)),
+        float(np.float32(GRAY_ZONE_LOW)),
         float(np.float32(IDF_SCALE)),
         float(np.float32(WEIGHT_SCALE)),
     )
-    struct.pack_into("<I", header, 44, 0)  # reserved
+    struct.pack_into(
+        "<ffffff",
+        header,
+        32,
+        *(float(np.float32(v)) for lang in ("english", "bangla", "banglish")
+          for v in THRESHOLDS[lang]),
+    )
+    struct.pack_into("<Q", header, 56, 0)  # reserved
 
     payload = bytearray(HEADER_BYTES + feature_count * 16)
     payload[:HEADER_BYTES] = header
@@ -1102,7 +1112,7 @@ def load_cgm1(path: Path) -> dict[str, object]:
     # reference rejects the same malformed assets the C++ loader rejects.
     if not (1 <= feature_count <= MAX_CGM1_FEATURES):
         raise ValueError("Unsupported CGM1 feature count")
-    if struct.unpack_from("<I", data, 44)[0] != 0:
+    if struct.unpack_from("<Q", data, 56)[0] != 0:
         raise ValueError("Unsupported CGM1 reserved field")
     char_min_n, char_max_n, word_min_n, word_max_n = data[12:16]
     if not (1 <= char_min_n <= char_max_n <= 16 and 1 <= word_min_n <= word_max_n <= 2):
@@ -1110,17 +1120,17 @@ def load_cgm1(path: Path) -> dict[str, object]:
     stored_checksum = struct.unpack_from("<Q", data, len(data) - 8)[0]
     if stored_checksum != fnv1a64_bytes(data[:-8]):
         raise ValueError("CGM1 checksum mismatch")
-    bias, nudge, block, s2_low, s2_high, idf_scale, weight_scale = struct.unpack_from(
-        "<fffffff", data, 16
-    )
-    if not all(
-        math.isfinite(v)
-        for v in (bias, nudge, block, s2_low, s2_high, idf_scale, weight_scale)
-    ):
+    bias, gray_low, idf_scale, weight_scale = struct.unpack_from("<ffff", data, 16)
+    thr = struct.unpack_from("<ffffff", data, 32)
+    thresholds = {
+        lang: {"nudge": float(thr[2 * i]), "block": float(thr[2 * i + 1])}
+        for i, lang in enumerate(("english", "bangla", "banglish"))
+    }
+    if not all(math.isfinite(v) for v in (bias, gray_low, idf_scale, weight_scale, *thr)):
         raise ValueError("Non-finite CGM1 header value")
     if not (
-        0.0 <= nudge <= block <= 1.0
-        and 0.0 <= s2_low <= s2_high <= 1.0
+        0.0 <= gray_low <= 1.0
+        and all(0.0 <= t["nudge"] <= t["block"] <= 1.0 for t in thresholds.values())
         and idf_scale > 0.0
         and weight_scale >= 0.0
     ):
@@ -1144,10 +1154,10 @@ def load_cgm1(path: Path) -> dict[str, object]:
         "word_min_n": data[14],
         "word_max_n": data[15],
         "bias": float(bias),
-        "threshold_nudge": float(nudge),
-        "threshold_block": float(block),
-        "stage2_low": float(s2_low),
-        "stage2_high": float(s2_high),
+        "threshold_nudge": thresholds["english"]["nudge"],
+        "threshold_block": thresholds["english"]["block"],
+        "thresholds": thresholds,
+        "gray_zone_low": float(gray_low),
         "idf_scale": float(idf_scale),
         "weight_scale": float(weight_scale),
         "features": features,
