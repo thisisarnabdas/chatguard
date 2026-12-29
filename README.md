@@ -21,7 +21,7 @@ All figures below come from the shipped model, test fixtures, corpus, and source
 
 | **1.22 MiB** | **80,000** | **223** | **656** |
 | :---: | :---: | :---: | :---: |
-| Shipped CGM1 v2 model | Hashed TF-IDF features | Regression and golden cases | Seed corpus phrases |
+| Shipped CGM v2 model | Hashed TF-IDF features | Regression and golden cases | Seed corpus phrases |
 
 <div align="center">
 
