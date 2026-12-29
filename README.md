@@ -5,7 +5,7 @@
 ### A small, offline text moderation engine for English, Bengali, and Banglish.
 
 [![GPL-3.0-or-later](https://img.shields.io/badge/License-GPLv3-2EA043?style=for-the-badge&logo=gnu)](LICENSE)
-[![Model](https://img.shields.io/badge/Model-1.22_MiB_CGM1-0F766E?style=for-the-badge)](assets/chatguard_stage1.bin)
+[![Model](https://img.shields.io/badge/Model-1.22_MiB_CGM1_v2-0F766E?style=for-the-badge)](assets/chatguard_stage1.bin)
 [![Features](https://img.shields.io/badge/Features-80%2C000-1F6FEB?style=for-the-badge)](#model-format)
 [![Tests](https://img.shields.io/badge/Tests-223_cases-2EA043?style=for-the-badge)](#tests)
 [![Qt](https://img.shields.io/badge/Qt-6.12.0-41CD52?style=for-the-badge&logo=qt&logoColor=white)](#standalone-build)
@@ -21,7 +21,7 @@ All figures below come from the shipped model, test fixtures, corpus, and source
 
 | **1.22 MiB** | **80,000** | **223** | **656** |
 | :---: | :---: | :---: | :---: |
-| Shipped CGM1 model | Hashed TF-IDF features | Regression and golden cases | Seed corpus phrases |
+| Shipped CGM1 v2 model | Hashed TF-IDF features | Regression and golden cases | Seed corpus phrases |
 
 <div align="center">
 
@@ -44,8 +44,8 @@ All figures below come from the shipped model, test fixtures, corpus, and source
 | IDF | `2.768`–`11.368` (mean `9.200`) |
 | Weights | `−9.764` to `+5.963` (mean `−0.0082`) · 40,696 positive / 39,304 negative |
 | Integrity | valid FNV-1a checksum `0xcd340d2b0ef49e61` · SHA-256 `b841ec71…a9cfd4` |
-| Embedded resource | 898,290 bytes with `rcc --threshold 10` (29.8% reduction, 381,766 B saved) |
-| Source footprint | 29 files / 7,743 lines — core 13 / 2,822 · python 8 / 3,051 · qml 3 / 366 · tests 5 / 1,504 |
+| Embedded resource | 953,985 B (zstd) or 1,026,868 B (zlib) with `rcc --threshold 10` (25.5% / 19.8% reduction) |
+| Source footprint | 29 files / 7,290 lines (core 12 / 2,591 · python 9 / 2,830 · qml 3 / 356 · tests 5 / 1,513) |
 | Runtime | CPU-only scoring, no network or telemetry; Qt 6 Core is enough to score |
 
 ![CGM1 model anatomy: file layout, feature record, weight sign split, value ranges, and Qt resource compression](assets/stats/model-anatomy.svg)
@@ -74,8 +74,8 @@ All figures below come from the shipped model, test fixtures, corpus, and source
 | `nudge_or_block` | 11 | 13.75% |
 
 - **Contact-info guard (70 cases):** `contact_link` 23, benign/none 22, `contact_phone` 20, `contact_email` 5.
-- **Golden vectors:** 34 normalization vectors; 39 Stage 1 scores (Allow 27 / Block 12, reasons `stage1` 37 / `stage1_banglish_fold` 2, tolerance `0.0001`, scores `0.000157705`–`0.999272853`).
-- **Known failure:** 1 documented `known_fail` (`gr8 job, see u l8r`, ~0.51 Nudge against an `allow` expectation).
+- **Golden vectors:** 34 normalization vectors; 39 Stage 1 scores (Allow 26 / Nudge 1 / Block 12, reasons `stage1` 37 / `stage1_banglish_fold` 1 / `distress_protection` 1, tolerance `0.0001`, scores `0.000033174`–`0.99992995`).
+- **Known failures:** 3 documented `known_fail` cases in `benign_hard_negative` (all Nudge against an `allow` expectation): `gr8 job, see u l8r` (~0.51), `lets kill some time together` (~0.53), and `a b c d e f g, now i know my abc` (~0.64).
 
 ![Regression and golden vector coverage across adversarial, contact-info, and golden fixtures](assets/stats/coverage.svg)
 
@@ -127,8 +127,8 @@ Contact-info blocks are separate from this table. In Moodboost they show a notic
 - **Format:** CGM1 v2 with a 64-byte header (bias, gray-zone trigger, scales, per-language thresholds), 80,000 × 16-byte records (`uint64` FNV-1a hash + `float32` IDF + `float32` weight), and an 8-byte FNV-1a checksum (`0xcd340d2b0ef49e61`)
 - **Model:** float32 IDF weights and logistic regression coefficients (bias `1.58289719`; IDF `2.768`–`11.368`, mean `9.200`; weights `−9.764` to `+5.963`, mean `−0.0082`)
 - **SHA-256:** `b841ec71cc9f7eee6ec0c97685c85293bb0671a023ff4110c24683b3e4a9cfd4`
-- **Thresholds:** per-language, stored in the header — English 0.35/0.65, Bangla 0.50/0.80, Banglish 0.50/0.85 (nudge/block)
-- **Embedded resource:** 898,290 bytes with `rcc --threshold 10` (29.8% reduction)
+- **Thresholds:** per-language, stored in the header: English 0.35/0.65, Bangla 0.50/0.80, Banglish 0.50/0.85 (nudge/block)
+- **Embedded resource:** 953,985 bytes with the zstd `rcc` backend or 1,026,868 bytes with zlib using `rcc --threshold 10` (25.5% / 19.8% reduction)
 
 See [By the numbers](#by-the-numbers) for the full breakdown. The C++ loader validates magic, version, header size, feature count, feature ordering, finite weights, and checksum before accepting a model.
 
@@ -224,7 +224,8 @@ Banglish; harassment, sexual, profanity, spam, evasion, plus distress,
 quoting, and benign-profanity negative classes), disjoint from all training
 data and test fixtures. Run `python3 eval/run_eval.py` to reproduce
 [eval/RESULTS.md](eval/RESULTS.md): precision/recall/FPR per language and
-category at the shipped 0.45/0.85 thresholds, threshold sweep, and
+category at the shipped per-language thresholds with distress protection
+(plus legacy fixed 0.45/0.85 comparison tables), threshold sweep, and
 calibration. See [eval/README.md](eval/README.md) for sources and limits.
 Never train on the evaluation set.
 
@@ -234,14 +235,15 @@ The Qt Test suite checks:
 
 - Exact parity with Python normalization golden vectors
 - Exact parity with Stage 1 golden scores within `0.0001`
-- Loader rejection of malformed, truncated, and checksum-mismatched models
+- Loader rejection of malformed, truncated, checksum-mismatched, and semantically invalid models (crafted valid-checksum payloads)
+- Per-language thresholds and distress-protection behavior
 - Generic fast rules for empty messages, URL floods, and repeated-token floods
 - Custom blocklist file loading and word-boundary behavior
 - Contact-guard cases for links, phones, emails, and benign numbers or dates
 - Evasion, adversarial, distress, and benign hard-negative cases
 - Banglish fold and anti-evasion views
 
-`tests/adversarial_cases.json` currently contains 80 cases across 9 categories, including 23 Bengali and Banglish slur regression cases. One historical false positive is marked `known_fail` (`gr8 job, see u l8r`, ~0.51 Nudge against an `allow` expectation) so the test suite verifies it stays documented until it is fixed. See [Regression and golden vectors](#regression-and-golden-vectors) for the full breakdown.
+`tests/adversarial_cases.json` currently contains 80 cases across 9 categories, including 23 Bengali and Banglish slur regression cases. Three benign hard negatives are marked `known_fail` (scores about 0.51 to 0.64, all Nudge against an `allow` expectation): `gr8 job, see u l8r`, `lets kill some time together`, and `a b c d e f g, now i know my abc`. The test suite checks that they stay documented until a retrain fixes them. See [Regression and golden vectors](#regression-and-golden-vectors) for the full breakdown.
 
 Run:
 
@@ -290,5 +292,8 @@ This tree is the canonical ChatGuard module (version 1.1.1) for Moodboost
 desktop and Android. Hosts embed it as `moderation/` and never fork it:
 improvements land here, then sync into each host with
 `python3 scripts/sync_to_project.py --project /path/to/host`.
-Version and model pin live in `core/ChatGuardVersion.h`.
+Version and model pin live in `core/ChatGuardVersion.h`. Model size and hash
+changes are picked up automatically by the Android interop test; a deliberate
+policy-threshold change also requires updating the expected threshold table
+in Moodboost-android `tests/check_interop_constants.py`.
 Full agent/human instructions: [INTEGRATION.md](INTEGRATION.md).
