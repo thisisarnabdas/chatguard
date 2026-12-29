@@ -11,7 +11,7 @@ Moodboost desktop and Moodboost Android. Improvements are made in the
 canonical ChatGuard tree and synced into each host's `moderation/` folder.
 Hosts never carry forked ChatGuard edits.
 
-## Invariants — never break these
+## Invariants: never break these
 
 1. **Host code is untouched.** Only the host's `moderation/` directory is
    replaced/updated. Never edit host CMake, QML, C++, or tests to make
@@ -58,7 +58,7 @@ Hosts never carry forked ChatGuard edits.
 - Host project root containing (or to contain) `moderation/`.
 - Python 3 for the sync script (stdlib only, Windows/macOS/Linux).
 
-## Exact steps — both projects
+## Exact steps: both projects
 
 1. Verify the model pin before syncing:
    ```sh
@@ -99,10 +99,10 @@ Hosts never carry forked ChatGuard edits.
    git -C /path/to/host status --porcelain
    ```
    Expected: changes only under `moderation/`. Any change outside it is a
-   failure — revert it and report.
+   failure. Revert it and report.
 7. Build and test (below). Do not skip verification.
 
-## Verification — desktop
+## Verification: desktop
 
 Use the host's normal preset/toolchain (Qt 6.12.0, Clang+lld, C++23).
 Generic form:
@@ -117,7 +117,7 @@ test suite (excluding only tests the host owner has explicitly skipped)
 and architecture checker if present (`python3 tools/check_architecture.py`).
 Expected: pass, no new warnings from `moderation/`.
 
-## Verification — Android
+## Verification: Android
 
 1. Host tests first (same ctest command on a host build if the project
    supports it; `tst_moderation` must pass).
@@ -146,6 +146,12 @@ Expected: `tst_moderation` passes.
 2. If the model changes: update `assets/chatguard_stage1.bin`,
    `CHATGUARD_MODEL_SHA256`/`CHATGUARD_MODEL_SIZE_BYTES` in
    `core/ChatGuardVersion.h`, and the CMake `CHATGUARD_MODEL_SHA256`.
+   Model size and hash syncs are automatic: the Android host's
+   `tests/check_interop_constants.py` reads the expected size and hash from
+   `moderation/core/ChatGuardVersion.h`. A deliberate policy-threshold change
+   requires updating the expected threshold table in Moodboost-android
+   `tests/check_interop_constants.py`; the model header check there will not
+   absorb a policy change by itself.
 3. Bump `CHATGUARD_VERSION` (header + CMake): patch = fix, minor = additive
    API/model, major = compatibility-surface break.
 4. Run standalone verification. Then sync to desktop, verify, sync to
