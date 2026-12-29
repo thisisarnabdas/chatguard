@@ -9,6 +9,10 @@ on:
       - '**/README.rst'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - '**/README.md'
+      - '**/README.rst'
   workflow_dispatch:
 
 permissions:
