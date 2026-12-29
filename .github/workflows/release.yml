@@ -1,0 +1,115 @@
+name: Build, Test and Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: Next version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Compute next version from tags
+        id: next
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --force --quiet
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import re
+          import subprocess
+          tags = subprocess.check_output(["git", "tag", "-l"], text=True).split()
+          versions = []
+          for tag in tags:
+              m = re.fullmatch(r"v(\d+)\.(\d)", tag.strip())
+              if m:
+                  versions.append((int(m.group(1)), int(m.group(2))))
+          if versions:
+              major, minor = max(versions)
+              if minor >= 9:
+                  major, minor = major + 1, 0
+              else:
+                  minor += 1
+          else:
+              major, minor = 1, 0
+          print(f"version={major}.{minor}")
+          print(f"tag=v{major}.{minor}")
+          PY
+
+  build-test:
+    name: Standalone build and tests
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install build tools and Qt runtime libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            clang lld ninja-build libgl1-mesa-dev libegl1-mesa-dev \
+            libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1
+      - name: Install Qt 6.12.0
+        id: qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          host: 'linux'
+          target: 'desktop'
+          arch: 'linux_gcc_64'
+          cache: true
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_PREFIX_PATH="${{ steps.qt.outputs.qt-root-dir }}" \
+            -DCHATGUARD_VERSION="${{ needs.version.outputs.version }}"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+  release:
+    name: Publish GitHub Release
+    needs: [version, build-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "Tag ${tag} already exists" >&2
+            exit 1
+          fi
+          gh release create "$tag" \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "ChatGuard ${VERSION}" \
+            --latest \
+            --generate-notes

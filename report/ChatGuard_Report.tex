@@ -50,7 +50,7 @@
   colorlinks=true, linkcolor=CGTealDark, citecolor=CGBlue,
   urlcolor=CGTealDark, anchorcolor=CGTeal,
   bookmarksnumbered=true, bookmarksopen=true,
-  pdftitle={ChatGuard: Technical Report (v1.1.2)},
+  pdftitle={ChatGuard: Technical Report (v1.0)},
   pdfauthor={Arnab Das},
   pdfsubject={Offline multilingual text moderation engine},
   pdfkeywords={ChatGuard, moderation, NLP, Bengali, Banglish, Qt, C++23, CGM v2},
@@ -162,7 +162,7 @@
 \noindent{\color{CGTeal}\rule{\textwidth}{3pt}}
 \vspace{0.95cm}
 
-{\large\scshape\color{CGTealDark}Technical Report\ \textbar\ System Design and Evaluation\ \textbar\ v1.1.2\par}
+{\large\scshape\color{CGTealDark}Technical Report\ \textbar\ System Design and Evaluation\ \textbar\ v1.0\par}
 
 \vspace{1.15cm}
 
@@ -201,7 +201,7 @@ apps through a shared canonical tree.
 \centering\small
 \begin{tabularx}{0.94\textwidth}{@{}>{\bfseries\color{CGTealDark}}l X@{}}
 \toprule
-Version & ChatGuard v1.1.2 (standalone C++ library and QML adapter) \\
+Version & ChatGuard v1.0 (standalone C++ library and QML adapter) \\
 Hosts & Moodboost desktop and Moodboost Android (Anonymous Tor Chat) \\
 Languages & English, Bengali script, Banglish (Romanized Bangla) \\
 Model & \id{assets/chatguard_stage1.bin} (CGM v2, 1{,}280{,}072~B, 80{,}000~features) \\
@@ -260,7 +260,7 @@ release checks. Table~\ref{tab:summary} lists the main figures.
 \begin{table}[H]
 \centering
 \small
-\caption{Key figures for ChatGuard v1.1.2.}
+\caption{Key figures for ChatGuard v1.0.}
 \label{tab:summary}
 \begin{tabularx}{\textwidth}{@{}l r X@{}}
 \toprule
@@ -275,12 +275,12 @@ Source footprint & 29 files, 7{,}290 lines & Core, Python, QML, and tests; sync 
 \end{tabularx}
 \end{table}
 
-Version 1.1.0 removed the optional second-stage neural classifier entirely, so
-the engine now has one scoring model. Version 1.1.2 keeps that tree and accepts
-any Qt 6.12.x release for desktop and standalone builds while Android keeps
-the 6.12.0 pin. It also includes the 1.1.1 fix that made the module sync
-script's file list and Android profile work the same way on Windows, macOS,
-and Linux.
+The engine has one scoring model; the optional second-stage neural classifier
+has been removed. The CMake build accepts any Qt 6.12.x release for desktop
+and standalone builds while Android keeps the 6.12.0 pin. The module sync
+script uses POSIX-style paths so its file list and Android profile work the
+same way on Windows, macOS, and Linux. Release versions increment
+automatically on each successful main build (1.0, 1.1, ..., 1.9, 2.0, ...).
 
 % ===========================================================================
 \chapter{How ChatGuard Moderates a Message}
@@ -645,7 +645,7 @@ The standalone build needs Qt 6.12.x (Core, Qml, Quick, Test; Android pins
 Core; the QML adapter is an interface target using Qt Qml. Android builds are
 core-only: the \id{ANDROID} CMake flag turns the QML adapter off, so the
 Android library needs Qt Core alone. There is no second-stage classifier in
-1.1.x; the optional ONNX stage from earlier drafts was removed in 1.1.0.
+this release; the optional ONNX stage from earlier drafts has been removed.
 
 The model is embedded as the Qt resource
 \id{:/moderation/chatguard\_stage1.bin}. The build passes
@@ -665,7 +665,7 @@ library \id{chatguard\_resources}, the desktop QML target
 \id{chatguard\_qml} (\code{Moodboost::ChatGuardQml}), the test name
 \id{tst\_moderation}, the resource path above, the namespace
 \code{moodboost::chatguard}, the QML type \id{ChatModerator}, and the public
-compile definition \id{CHATGUARD\_VERSION} (currently \code{"1.1.2"}). The
+compile definition \id{CHATGUARD\_VERSION} (currently \code{"1.0"}). The
 build options \id{CHATGUARD\_BUILD\_TESTS} and
 \id{CHATGUARD\_BUILD\_QML\_ADAPTER} follow the host; the QML adapter is on by
 default for desktop and off for Android.
@@ -678,9 +678,10 @@ material stays in the canonical repository only. The profile is detected from
 \id{qml/} excluded. If a host copy was edited by hand, the script reports the
 changed files and refuses to overwrite them unless \code{--force} is given
 after review. Files left over from an older layout are listed for manual
-deletion. Version 1.1.1 fixed Windows path handling so the manifest keys,
-stale-file list, and Android exclusion behave the same on every platform. Version 1.1.2 relaxes the CMake Qt check to 6.12.x
-for desktop and standalone builds while Android still requires 6.12.0.
+deletion. The script emits POSIX-style path keys through \code{as\_posix()},
+so the manifest keys, stale-file list, and Android exclusion behave the same
+on every platform. The CMake Qt check accepts 6.12.x for desktop and
+standalone builds while Android still requires 6.12.0.
 
 A future update follows a short loop: make the change in canonical ChatGuard
 only, update the model pin and version when needed (patch for a fix, minor for
