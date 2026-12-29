@@ -1,0 +1,1350 @@
+% ChatGuard Technical Report
+% Copyright (C) 2026 Arnab Das — GPL-3.0-or-later
+% Compile: pdflatex -interaction=nonstopmode -halt-on-error ChatGuard_Report.tex (2+ passes)
+
+\documentclass[11pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------------------
+% Typography and layout
+% ---------------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scaled=0.88]{beramono}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.55cm,bottom=2.35cm,left=2.6cm,right=2.5cm,
+            headheight=15pt,headsep=12pt,footskip=22pt]{geometry}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.10}
+
+\usepackage[table]{xcolor}
+\definecolor{CGTeal}{HTML}{0F766E}
+\definecolor{CGTealDark}{HTML}{115E59}
+\definecolor{CGBlue}{HTML}{1F6FEB}
+\definecolor{CGAmber}{HTML}{B45309}
+\definecolor{CGRed}{HTML}{B91C1C}
+\definecolor{CGGreen}{HTML}{15803D}
+\definecolor{CGInk}{HTML}{17242E}
+\definecolor{CGMuted}{HTML}{5B6B7A}
+\definecolor{CGBorder}{HTML}{CBD5E1}
+\definecolor{CGLight}{HTML}{F1F5F9}
+\definecolor{CGPaper}{HTML}{F8FAFC}
+
+% ---------------------------------------------------------------------------
+% Core packages
+% ---------------------------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\pgfplotsset{compat=newest}
+\pgfplotsset{
+  cg axis/.style={
+    axis lines*=left,
+    tick label style={font=\footnotesize\color{CGInk}},
+    label style={font=\small\color{CGInk}},
+    ymajorgrids=true,
+    grid style={draw=CGMuted!25!,dashed},
+    enlarge x limits=0.15,
+    legend style={font=\footnotesize,draw=CGBorder,fill=white,
+                  cells={anchor=west}},
+    axis line style={draw=CGMuted!70!},
+    title style={font=\small\bfseries\color{CGInk}}
+  }
+}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true, linkcolor=CGTealDark, citecolor=CGBlue,
+  urlcolor=CGTealDark, anchorcolor=CGTeal,
+  bookmarksnumbered=true, bookmarksopen=true,
+  pdftitle={ChatGuard: Technical Report},
+  pdfauthor={Arnab Das},
+  pdfsubject={Offline multilingual text moderation engine},
+  pdfkeywords={ChatGuard, moderation, NLP, Bengali, Banglish, Qt, C++23, CGM1},
+  pdfdisplaydoctitle=true
+}
+
+% ---------------------------------------------------------------------------
+% Section, caption, header/footer, and TOC styling
+% ---------------------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\color{CGInk}}
+  {\color{CGTeal}\fontsize{34}{34}\selectfont\thechapter}
+  {4pt}
+  {}
+  [\vspace{8pt}{\color{CGTeal}\rule{\textwidth}{1pt}}\vspace{4pt}]
+\titlespacing*{\chapter}{0pt}{-12pt}{14pt}
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{CGTealDark}}
+  {\thesection}{0.8em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{CGInk}}
+  {\thesubsection}{0.7em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\captionsetup{font=small,labelfont={bf,color=CGTealDark},
+              textfont={color=CGInk},labelsep=quad,skip=5pt,format=hang}
+\captionsetup[table]{skip=6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{CGMuted}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{CGTealDark}ChatGuard\ \textbar\ Technical Report}
+\fancyfoot[L]{\footnotesize\color{CGMuted}\copyright\ 2026 Arnab Das\ \textbar\ GPL-3.0-or-later}
+\fancyfoot[R]{\footnotesize\color{CGInk}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0.2pt}
+\renewcommand{\headrule}{{\color{CGBorder}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
+\renewcommand{\footrule}{{\color{CGBorder}\hrule width\headwidth height\footrulewidth \vskip-\footrulewidth}}
+
+\renewcommand{\contentsname}{\normalfont\Large\bfseries\color{CGInk}Contents}
+\renewcommand{\cftchapfont}{\footnotesize\bfseries\color{CGInk}}
+\renewcommand{\cftchappagefont}{\footnotesize\bfseries\color{CGTealDark}}
+\renewcommand{\cftsecfont}{\footnotesize\color{CGInk}}
+\renewcommand{\cftsecpagefont}{\footnotesize\color{CGMuted}}
+\setlength{\cftbeforechapskip}{5pt}
+\setlength{\cftbeforesecskip}{1pt}
+\setlength{\cftbeforetoctitleskip}{-10pt}
+\setlength{\cftaftertoctitleskip}{14pt}
+\setlength{\cftchapindent}{0pt}
+\setlength{\cftsecindent}{18pt}
+\renewcommand{\cftchapdotsep}{4.5}
+\renewcommand{\cftsecdotsep}{4.5}
+\setcounter{tocdepth}{2}
+
+% ---------------------------------------------------------------------------
+% Helpers
+% ---------------------------------------------------------------------------
+\urlstyle{tt}
+\def\UrlBreaks{\do\.\do\/\do\_\do\-\do\:\do\,\do\;\do\(\do\)\do\=}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\id}[1]{\nolinkurl{#1}}
+\newcommand{\reason}[1]{\nolinkurl{#1}}
+\newcommand{\action}[1]{\textbf{#1}}
+
+\newtcolorbox{cgcallout}[1][]{
+  colback=CGTeal!6!white, colframe=CGTeal!65!black,
+  colbacktitle=CGTeal!18!white, coltitle=CGTealDark,
+  boxrule=0.6pt, arc=2pt, left=10pt, right=10pt, top=5pt, bottom=5pt,
+  fonttitle=\bfseries, title=#1,
+  breakable
+}
+\newtcolorbox{cgwarning}[1][]{
+  colback=CGAmber!6!white, colframe=CGAmber!65!black,
+  colbacktitle=CGAmber!18!white, coltitle=CGAmber,
+  boxrule=0.6pt, arc=2pt, left=10pt, right=10pt, top=5pt, bottom=5pt,
+  fonttitle=\bfseries, title=#1,
+  breakable
+}
+
+\lstdefinestyle{cgcode}{
+  language=C++,
+  basicstyle=\footnotesize\ttfamily\color{CGInk},
+  keywordstyle=\bfseries\color{CGBlue},
+  commentstyle=\itshape\color{CGMuted},
+  stringstyle=\color{CGAmber},
+  numberstyle=\tiny\color{CGMuted},
+  numbers=left, numbersep=8pt,
+  frame=single, rulecolor=\color{CGBorder},
+  backgroundcolor=\color{CGPaper},
+  showstringspaces=false, breaklines=true,
+  xleftmargin=2.2em, framexleftmargin=1.7em,
+  tabsize=4, columns=flexible,
+  captionpos=b
+}
+\lstset{style=cgcode}
+
+\tikzset{
+  cgbox/.style={
+    draw=CGTeal!75!black, fill=CGTeal!7!white,
+    rounded corners=3pt, align=center, font=\footnotesize\color{CGInk},
+    inner sep=5pt, minimum width=6.9cm
+  },
+  cgpill/.style={
+    draw=CGMuted, fill=CGLight, rounded corners=10pt,
+    align=center, font=\footnotesize\color{CGInk}, inner sep=5pt, minimum width=5.2cm
+  },
+  cgnote/.style={
+    draw=CGBorder, fill=CGPaper, rounded corners=3pt,
+    align=center, font=\footnotesize\color{CGInk},
+    inner sep=5pt, minimum width=5.6cm
+  },
+  cgfinal/.style={
+    draw=CGInk, fill=CGInk, rounded corners=3pt,
+    align=center, font=\footnotesize\color{white},
+    inner sep=6pt, minimum width=6.9cm
+  },
+  cgarrow/.style={-{Stealth[length=5pt,width=4pt]},CGTeal!85!black,thick},
+  cgbranch/.style={-{Stealth[length=5pt,width=4pt]},CGMuted,thick,dashed}
+}
+
+\begin{document}
+\pagenumbering{roman}
+\def\theHpage{title}
+
+% ===========================================================================
+% TITLE PAGE
+% ===========================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\noindent{\color{CGTeal}\rule{\textwidth}{3pt}}
+\vspace{1.1cm}
+
+{\large\scshape\color{CGTealDark}Technical Report\ \textbar\ System Design and Evaluation}
+
+\vspace{1.6cm}
+
+{\Huge\bfseries\color{CGInk}ChatGuard\par}
+\vspace{6pt}
+{\Large\color{CGTealDark}An Offline Text Moderation Engine for\\
+English, Bengali Script, and Banglish\par}
+\vspace{14pt}
+{\color{CGBorder}\rule{6cm}{1pt}}
+
+\vspace{1.4cm}
+
+\begin{tcolorbox}[colback=CGLight,colframe=CGTeal!70!black,boxrule=0.7pt,
+                  arc=2pt,left=12pt,right=12pt,top=10pt,bottom=10pt]
+\textbf{\color{CGTealDark}Abstract.}
+ChatGuard is a compact, on-device text moderation engine designed for short chat
+messages in English, Bengali script, and Romanized Bangla (Banglish). It answers
+a single operational question---allow, nudge, or block---without network access,
+remote inference, or a runtime slur list. A pre-scoring contact-info guard
+separates links, phone numbers, and e-mail addresses from abuse scoring so that
+anonymous-chat contact rules never trigger an abuse penalty. Normalization and
+cheap fast rules precede a single 80{,}000-feature hashed TF-IDF logistic
+regression model packaged in a 1{,}280{,}056-byte CGM1 asset with a verified
+FNV-1a checksum. Conditional anti-evasion and Banglish spelling-fold views
+raise recall on obfuscated text while clean messages pay for exactly one
+inference pass. This report documents the complete inference pipeline, the
+binary model format and its integrity envelope, the threshold and policy
+design, the golden-vector parity and regression fixture suite, deployment
+characteristics, limitations, and dataset attribution. Every quantitative claim
+is derived from the repository's shipped asset, fixtures, and source tree.
+\end{tcolorbox}
+
+\vspace{1.2cm}
+
+\noindent\begin{minipage}{\textwidth}
+\centering
+\begin{tabularx}{0.94\textwidth}{@{}>{\bfseries\color{CGTealDark}}l X@{}}
+\toprule
+Project & ChatGuard (standalone C++ static library + QML adapter) \\
+Host application & Moodboost (Anonymous Tor Chat) \\
+Languages & English, Bengali script, Banglish (Romanized Bangla) \\
+Shipped model & \id{assets/chatguard\_stage1.bin} (CGM1 v1, 80{,}000~features) \\
+Policy bands & $< 0.45$ Allow \quad $0.45 \leq s < 0.85$ Nudge \quad $s \geq 0.85$ Block \\
+Runtime & Qt 6.12.0 Core, Qml, Quick, Test; C++23; CMake $\geq 3.21$; Ninja \\
+Copyright & Copyright \copyright\ 2026 Arnab Das \\
+License & GNU GPL v3.0 or later (GPL-3.0-or-later) \\
+Report date & December 2026 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\vfill
+\noindent{\color{CGBorder}\rule{\textwidth}{0.8pt}}
+\vspace{5pt}
+\noindent\footnotesize\color{CGMuted}
+Companion notices: \id{COPYRIGHT}, \id{LICENSE}, and \id{THIRD\_PARTY\_NOTICES.md}.
+All training corpora are attributed under CC BY 4.0; no raw dataset text is redistributed.
+\end{titlepage}
+
+\def\theHpage{\roman{page}}
+\clearpage
+\setcounter{page}{2}
+\thispagestyle{empty}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}\setcounter{page}{1}
+\def\theHpage{\arabic{page}}
+
+% ===========================================================================
+\chapter{Executive Summary}
+\label{ch:executive}
+
+ChatGuard is a local moderation component built around a narrow, testable
+contract: given a short message, return an \action{Allow}, \action{Nudge}, or
+\action{Block} decision together with a probability score, a stage identifier,
+and a stable reason string. It exists to serve Moodboost's Anonymous Tor Chat,
+where moderation must run entirely on the user's device, must not phone home,
+and must distinguish two very different kinds of refusal: a contact-information
+notice, which is a room-safety rule with no account penalty, and severe abuse,
+which the host application may treat as a seven-day device lock. That
+distinction is enforced at the very first stage of the pipeline rather than
+being left to downstream policy code.
+
+The primary gate is a single logistic regression weight table over a fixed
+80{,}000-slot hashed TF-IDF representation of word and character n-grams,
+stored in a 48-byte-header binary asset (\id{assets/chatguard\_stage1.bin},
+1{,}280{,}056~bytes). One unified feature space serves Bengali script, Latin-script Banglish,
+English, and code-switched messages without script routing. A loader validates
+the magic, version, header size, feature count and ordering, finite weights,
+and an FNV-1a trailing checksum before the model can be used.
+
+\begin{cgcallout}[Pipeline summary]
+Contact rules run first, followed by canonical normalization, deterministic
+fast paths, one compact linear model, conditional view-based anti-evasion,
+and an optional neural second stage that is off by default.
+\end{cgcallout}
+
+The asset is small enough to embed in a Qt resource: compressed with
+\code{rcc --threshold 10} it occupies 898{,}290~bytes, a 29.8\% reduction from
+the raw 1{,}280{,}056-byte file. Inference allocates no per-n-gram memory on the
+hot path because scratch buffers are reused across calls. Correctness rests on
+deterministic golden vectors: 34 normalization vectors, 39 Stage 1 score
+vectors compared within $10^{-4}$, 80 adversarial regression cases, and 70
+contact-info cases.
+
+Table~\ref{tab:summary} lists the headline figures. Every entry is a count,
+byte size, or checksum from shipped artifacts.
+
+\begin{table}[!ht]
+\centering
+\caption{Headline figures of the shipped ChatGuard repository.}
+\label{tab:summary}
+\begin{tabularx}{\textwidth}{@{}l r X@{}}
+\toprule
+Artifact / property & Value & Role \\
+\midrule
+Stage 1 asset size & 1{,}280{,}056~B & 48~B header + 80{,}000 $\times$ 16~B + 8~B checksum \\
+Embedded resource size & 898{,}290~B & Qt \code{rcc --threshold 10} (29.8\% smaller) \\
+Feature table & 80{,}000~entries & 64-bit FNV-1a hash, float32 IDF, float32 weight \\
+Policy thresholds & 0.45 / 0.85 & Nudge onset / Block onset \\
+Normalization golden vectors & 34 & Python-to-C++ exact string parity \\
+Stage 1 golden vectors & 39 & Score parity within $1\times10^{-4}$ \\
+Adversarial regression cases & 80 & Nine categories, one documented \id{known\_fail} \\
+Contact-info cases & 70 & Links, phones, e-mails, and benign negatives \\
+Seed corpus & 656~phrases & Six categories across three languages \\
+Source footprint & 29~files, 7{,}743~lines & Core, Python, QML, and test suite \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Chapters~\ref{ch:architecture}--\ref{ch:attribution} cover the engine;
+Appendix~\ref{ch:appendix} holds reference tables.
+
+% ===========================================================================
+\chapter{Architecture and Inference Pipeline}
+\label{ch:architecture}
+
+\section{End-to-end flow}
+
+A call to \id{ModerationEngine::moderate(rawText)} executes an ordered chain
+of guards and classifiers. Each stage may return a terminal
+\id{ModerationResult}; otherwise it hands a transformed view of the message
+to the next stage. The result carries four fields: \id{action}, \id{score},
+\id{stageUsed}, and \id{reason}. The \id{reason} vocabulary is fixed in
+\id{core/Types.h} so that host applications can branch on stable strings
+rather than parsing prose.
+
+Figure~\ref{fig:pipeline} shows the complete control flow, including the
+early-exit branches and the conditional secondary views.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\node[cgpill] (raw) at (4.5,0) {Raw chat message};
+
+\node[cgbox] (contact) at (4.5,-1.85)
+  {\textbf{ContactInfoGuard}\\
+   links, phone numbers, e-mails (raw text)};
+\node[cgnote] (contactout) at (12.2,-1.85)
+  {\action{Block}\\
+   \reason{contact\_link} / \reason{contact\_phone} / \reason{contact\_email}\\
+   sender notice; no abuse penalty};
+
+\node[cgbox] (norm) at (4.5,-3.70)
+  {\textbf{Normalizer}\\
+   NFKC, joiner/control strip, Bengali digit fold\\
+   placeholders, whitespace collapse};
+
+\node[cgbox] (fast) at (4.5,-5.55)
+  {\textbf{FastRules}\\
+   optional blocklist, URL and token floods};
+\node[cgnote] (fastout) at (12.2,-5.55)
+  {\action{Allow} / \action{Nudge} / \action{Block}\\
+   \reason{empty}, \reason{spam}, \reason{blocklist}};
+
+\node[cgbox] (s1) at (4.5,-7.40)
+  {\textbf{Stage1LinearModel}\\
+   hashed TF-IDF + logistic regression\\
+   80{,}000~features; word 1--2, char 3--6};
+
+\node[cgbox] (views) at (4.5,-9.25)
+  {\textbf{Conditional views}\\
+   anti-evasion views, Banglish spelling fold\\
+   (gray zone or markers; highest score wins)};
+
+\node[cgbox] (s2) at (4.5,-11.10)
+  {\textbf{Stage2OnnxModel (optional)}\\
+   off by default; $0.30 \leq s \leq 0.75$};
+
+\node[cgfinal] (policy) at (4.5,-12.95)
+  {\textbf{Policy bands}\\
+   $<0.45$ Allow $\quad$ $0.45 \leq s < 0.85$ Nudge $\quad$ $s \geq 0.85$ Block};
+
+\draw[cgarrow] (raw) -- (contact);
+\draw[cgbranch] (contact.east) -- node[above,font=\footnotesize\color{CGMuted}]{hit} (contactout.west);
+\draw[cgarrow] (contact) -- (norm);
+\draw[cgarrow] (norm) -- (fast);
+\draw[cgbranch] (fast.east) -- node[above,font=\footnotesize\color{CGMuted}]{hit} (fastout.west);
+\draw[cgarrow] (fast) -- node[right,font=\footnotesize\color{CGMuted}]{no hit} (s1);
+\draw[cgarrow] (s1) -- (views);
+\draw[cgarrow] (views) -- (s2);
+\draw[cgarrow] (s2) -- (policy);
+\end{tikzpicture}
+\caption{The ChatGuard inference pipeline. Contact information is intercepted
+before normalization so that placeholder substitution cannot conceal an
+evasion; abuse classification is reached only after the fast rules decline to
+decide. Stage 2 and the conditional views are gated on score or markers.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Component responsibilities}
+
+\paragraph{ContactInfoGuard.}
+Running on raw text is essential. If URLs and phone numbers were replaced by
+placeholders first, a message could disguise a domain with spaced dots,
+spelled-out digits, or \id{hxxps://} and still evade the contact rule. The
+guard recognizes links, phone numbers (including Bengali digits and spelled
+English or Banglish numeral sequences), and e-mail addresses, returning
+\action{Block} with one of the three \reason{contact\_*} reasons. Because this
+is a room rule rather than an abuse judgment, the score carries no abuse
+penalty; Moodboost's \id{TorChatBridge} turns it into a sender notice and
+never applies the seven-day chat lock.
+
+\paragraph{Normalizer.}
+The normalizer produces one canonical UTF-8 string shared by the C++ runtime
+and the Python training/reference implementation. NFKC compatibility folding,
+removal of zero-width joiners and hidden control characters, Bengali digit
+folding, replacement of contact-like patterns with stable placeholders, and
+whitespace collapse eliminate trivial byte-level variation before hashing.
+Chapter~\ref{ch:normalization} details these operations and the secondary views.
+
+\paragraph{FastRules.}
+Operating on normalized text, this layer resolves empty or invisible-only
+messages (\reason{empty}), URL floods, and repeated-token floods
+(\reason{spam}, with moderate repetition yielding \action{Nudge} and heavy
+repetition \action{Block}), and optionally consults an emergency blocklist
+(\reason{blocklist}) loaded from \id{<AppDataLocation>/chatguard\_blocklist.txt}
+by default. Blocklist matching respects word boundaries, so a substring
+embedded inside a longer word does not trigger it. The blocklist is a
+deployment-time override entirely separate from the shipped model.
+
+\paragraph{Stage1LinearModel.}
+The primary classifier computes a hashed bag of word 1--2 grams and character
+3--6 grams, applies TF-IDF weighting from the feature table, accumulates the
+dot product with the logistic regression coefficients, adds the header bias,
+and passes the result through a numerically stable sigmoid. Word and character
+n-grams are hashed with FNV-1a 64-bit over a namespace prefix (\id{w:} or
+\id{c:}) followed by the token. Scratch vectors for hashes, matches, decoded
+code points, and UTF-8~bytes are reused across calls, avoiding heap allocation
+per n-gram. The model is not thread-safe; the QML adapter confines it to a
+single worker thread.
+
+\paragraph{Adaptive views and optional Stage 2.}
+If the base score is below the Block threshold and either lies in the gray zone
+($\geq$ \id{stage2Low} $= 0.30$) or bears evasion markers, the engine scores
+each generated anti-evasion view and takes the highest result. A Banglish
+spelling-fold view runs under the analogous gate. Stage 2 is an ONNX Runtime
+classifier compiled only with \id{-DCHATGUARD\_ENABLE\_STAGE2=ON}; when
+enabled, it replaces the score only inside $[0.30, 0.75]$. If neither view nor
+Stage 2 improves the score, the original \reason{stage1} attribution stands.
+
+\section{C++ integration surface}
+
+The public API is small and returns \id{std::expected} rather than throwing
+on load failures. Listing~\ref{lst:cpp} shows the standalone usage documented
+in the repository.
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}[caption={Loading the shipped model and moderating a message
+from C++; errors are returned as \id{LoadError} values.},label={lst:cpp}]
+#include "core/ModerationEngine.h"
+
+moodboost::chatguard::ModerationEngineOptions options;
+options.useDefaultBlocklist = false;
+
+auto engine = moodboost::chatguard::ModerationEngine::loadFromFile(
+    "assets/chatguard_stage1.bin", options);
+if (engine) {
+    const auto result = engine->moderate("hello, how are you?");
+    // result.action: Allow / Nudge / Block
+    // result.score, result.stageUsed, result.reason
+}
+\end{lstlisting}
+\end{minipage}
+
+Both \id{loadFromFile} and \id{loadFromBytes} are available, the latter
+supporting embedded Qt resources via \id{:/moderation/chatguard\_stage1.bin}.
+\id{reloadBlocklist(path)} and \id{releaseScratch()} let the host refresh
+emergency terms or shed scratch memory during a device lock without recreating
+the model.
+
+% ===========================================================================
+\chapter{Normalization and Anti-Evasion}
+\label{ch:normalization}
+
+\section{Canonical normalization}
+
+Normalization is the shared contract between the Python training pipeline and
+the C++ inference engine. \id{tests/normalization\_golden.json} locks 34
+input/output pairs so that any divergence in Unicode handling becomes an
+immediate test failure. Table~\ref{tab:norm} summarizes the transformations.
+
+\begin{table}[!ht]
+\centering
+\caption{Canonical normalization stages applied before fast rules and Stage 1.}
+\label{tab:norm}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} X@{}}
+\toprule
+Stage & Effect \\
+\midrule
+Unicode NFKC & Compatibility-equivalent characters are unified (for example
+  full-width Latin forms and compatibility Bengali compositions). \\
+Control and joiner strip & Hidden control characters and zero-width
+  joiners/non-joiners are removed so they cannot split a token invisibly. \\
+Bengali digit fold & Bengali numeral digits are folded to a canonical form
+  before digit-based pattern matching and feature extraction. \\
+Contact placeholders & URLs, e-mail addresses, and phone-like sequences are
+  replaced with stable placeholder tokens such as \id{<URL>}, so the model
+  sees a consistent feature and does not memorize individual addresses. \\
+Whitespace collapse & Runs of whitespace are collapsed to single spaces and
+  leading/trailing whitespace is trimmed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Contact placeholders keep the classifier from overfitting to particular
+domains or numbers and stop the n-gram hasher from spending capacity on
+high-entropy identifiers. Because
+\id{ContactInfoGuard} has already inspected the raw text, placeholder
+substitution cannot be used to smuggle a real address past the contact rule.
+
+\section{Evasion views}
+
+Obfuscation is handled without enlarging the model file. The normalizer's
+\id{evasionViews(normalized)} produces only code-only text views that
+differ from the input: leetspeak restoration (for example \id{1d10t} to
+\id{idiot}), collapsed spaced letters (\code{i d i o t}), collapsed
+punctuation between letters (\id{i.d.i.o.t}), and Cyrillic/Greek homoglyph
+mapping back to Latin. A cheap single-pass predicate,
+\id{hasEvasionMarkers}, gates view generation so unmarked messages never pay
+for extra scoring passes. Each view uses the same Stage 1 model and the highest
+resulting probability becomes the final score, attributed to
+\reason{stage1\_evasion}.
+
+\section{Banglish spelling folding}
+
+Romanized Bangla exhibits spelling variation that is not simple leetspeak:
+vowel length and digraph choice vary widely across writers. The
+\id{banglishFoldView} transformation applies a variant dictionary
+(\id{bokaa}/\id{buka} to \id{boka}), digraph and vowel folds
+(\id{sh} to \id{s}, \id{ph} to \id{f}, \id{z} to \id{j}, collapsed
+doubled vowels), and whitespace repairs such as \id{chupkor} to
+\code{chup kor}. It operates on Latin-script tokens only: Bengali script is
+untouched, and common English words such as \id{school}, \id{phone},
+\id{zoo}, and \id{ship} are exception-protected. A marker gate
+(\id{hasBanglishFoldMarkers}) checks the variant dictionary and Banglish
+digraph or doubled-vowel cues; doubled consonants alone do not trigger it.
+When the folded view outscores the base score, the reason becomes
+\reason{stage1\_banglish\_fold}. Two of the 39 Stage 1 golden vectors exercise
+this path.
+
+Listing~\ref{lst:gating} reproduces the essential decision logic from
+\id{core/ModerationEngine.cpp}, showing how the score gates keep the common
+case to one inference pass.
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}[caption={Conditional view gating in \id{ModerationEngine::moderate}.
+The view loops are skipped once a Block score is reached.},label={lst:gating}]
+if (score < cfg.thresholdBlock
+    && (score >= cfg.stage2Low || Normalizer::hasEvasionMarkers(normalized))) {
+    for (const QString& view : Normalizer::evasionViews(normalized)) {
+        const float viewScore = m_stage1.predictProbability(view);
+        if (viewScore > score) { score = viewScore; reason = "stage1_evasion"; }
+    }
+}
+if (score < cfg.thresholdBlock
+    && (score >= cfg.stage2Low || Normalizer::hasBanglishFoldMarkers(normalized))) {
+    const QString folded = Normalizer::banglishFoldView(normalized);
+    if (folded != normalized) {
+        const float viewScore = m_stage1.predictProbability(folded);
+        if (viewScore > score) { score = viewScore; reason = "stage1_banglish_fold"; }
+    }
+}
+\end{lstlisting}
+\end{minipage}
+
+% ===========================================================================
+\chapter{Model Format and Training}
+\label{ch:model}
+
+\section{The CGM1 v1 binary asset}
+
+The shipped Stage 1 classifier is a single self-describing little-endian file,
+\id{assets/chatguard\_stage1.bin}. Its size follows exactly from its layout:
+a 48-byte header, 80{,}000 feature records of 16~bytes each, and an 8-byte
+trailing FNV-1a checksum, giving $48 + 80{,}000 \times 16 + 8 = 1{,}280{,}056$
+bytes (approximately 1.22~MiB). Table~\ref{tab:cgm1} gives the on-disk layout.
+
+\begin{table}[!ht]
+\centering
+\caption{CGM1 v1 on-disk layout (little-endian, 1{,}280{,}056~bytes total).}
+\label{tab:cgm1}
+\begin{tabularx}{\textwidth}{@{}r l r X@{}}
+\toprule
+Offset & Field & Width & Meaning \\
+\midrule
+0 & Magic & 4~B & ASCII \id{CGM1} \\
+4 & Version & 2~B & Format version, must equal 1 \\
+6 & Header bytes & 2~B & Must equal 48 \\
+8 & Feature count & 4~B & 80{,}000 (loader caps at 100{,}000) \\
+12 & Char n-gram range & 2~B & Minimum 3, maximum 6 \\
+14 & Word n-gram range & 2~B & Minimum 1, maximum 2 \\
+16 & Bias & 4~B & Logistic regression intercept, 1.60265994 \\
+20 & \id{thresholdNudge} & 4~B & 0.45 \\
+24 & \id{thresholdBlock} & 4~B & 0.85 \\
+28 & \id{stage2Low} & 4~B & 0.30 \\
+32 & \id{stage2High} & 4~B & 0.75 \\
+36 & \id{idfScale} & 4~B & 1.0 \\
+40 & \id{weightScale} & 4~B & 1.0 \\
+44 & Reserved & 4~B & Zero \\
+48 & Feature table & 1{,}280{,}000~B & 80{,}000 $\times$ \{uint64 hash, float32 IDF, float32 weight\} \\
+1{,}280{,}048 & Checksum & 8~B & FNV-1a 64-bit over payload, \id{0x6a17732d815f119b} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each feature record is trivially copyable and exactly 16~bytes. The hash is
+FNV-1a 64-bit over a namespace prefix plus the n-gram token; the IDF and
+classifier weight are IEEE 754 float32. The SHA-256 digest of the entire asset
+is:
+
+\vspace{3pt}
+\noindent{\footnotesize\ttfamily
+1f0d0e75bcaa57f569d25a2edbf1ff90c2ac81149f3efae08771a8ec431d9177}
+\vspace{3pt}
+
+\section{Integrity and parameter statistics}
+
+The C++ loader rejects an asset on any of five \id{LoadError} conditions:
+\id{FileOpenFailed}, \id{InvalidMagic}, \id{UnsupportedVersion}
+(version or header-size mismatch), \id{TruncatedFile} (including incomplete
+header or payload), and \id{ChecksumMismatch}. Beyond structural checks it
+verifies strictly increasing feature hashes, finite IDF and weight values, and
+exact file length before accepting the table. The test suite injects bad magic,
+an unsupported version, a 12-byte truncation, a 64-byte truncation, a flipped
+payload byte, and a trailing byte to exercise these rejections.
+
+Table~\ref{tab:weightstats} records the verified numerical distribution of the
+shipped table. The near-symmetric count of positive and negative coefficients
+(40{,}968 versus 39{,}032) and the absence of zero or non-finite values reflect a
+fully populated, trained feature space rather than a sparse hand-authored lexicon.
+
+\begin{table}[!ht]
+\centering
+\caption{Verified statistics of the 80{,}000 CGM1 feature records and header.}
+\label{tab:weightstats}
+\begin{tabularx}{\textwidth}{@{}l r r r X@{}}
+\toprule
+Quantity & Minimum & Maximum & Mean & Notes \\
+\midrule
+IDF (float32) & 2.76937151 & 11.27570629 & 9.20388303 & All finite \\
+Weight (float32) & $-6.91267300$ & 5.82624769 & 0.00471874 & No zeros; all finite \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+
+\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+\toprule
+Positive weights & 40{,}968 & Negative weights & 39{,}032 \\
+Header bias & 1.60265994 & Trailing checksum & \id{0x6a17732d815f119b} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Synthetic seed corpus and external training data}
+
+Training begins with a synthetic seed corpus in
+\id{resources/ai/chat\_moderation.json}: 656~phrases distributed across six
+categories and three languages (English \id{en}, Bengali script \id{bn},
+and Romanized Bangla \id{bn\_romanized}), supplemented by 11 self-harm method
+regex patterns. Figure~\ref{fig:seed} shows the category-by-language
+composition; exact counts appear in Appendix~\ref{sec:appendix-data}.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  cg axis, ybar stacked,
+  ylabel={Phrases}, ymin=0, ymax=175,
+  symbolic x coords={Abuse,Sexual,Threat,Spam,Distress,Methods},
+  xtick=data,
+  x tick label style={font=\footnotesize\color{CGInk}},
+  legend pos=north east,
+  legend columns=1,
+  width=0.94\linewidth, height=6.2cm
+]
+\addplot[fill=CGTeal] coordinates
+  {(Abuse,51) (Sexual,42) (Threat,34) (Spam,41) (Distress,48) (Methods,47)};
+\addplot[fill=CGBlue] coordinates
+  {(Abuse,47) (Sexual,21) (Threat,29) (Spam,34) (Distress,28) (Methods,28)};
+\addplot[fill=CGAmber] coordinates
+  {(Abuse,45) (Sexual,28) (Threat,29) (Spam,37) (Distress,34) (Methods,33)};
+\legend{English (\texttt{en}),Bengali script (\texttt{bn}),Banglish (romanized)}
+\end{axis}
+\end{tikzpicture}
+\caption{Synthetic seed corpus composition: 656~phrases across six categories
+and three languages (263 English, 187 Bengali script, 206 Banglish).}
+\label{fig:seed}
+\end{figure}
+
+The external training corpora are prepared by
+\id{python/prepare\_external\_datasets.py}, which downloads three CC BY 4.0
+datasets, filters them to abuse, harassment, and vulgarity categories,
+normalizes with the ChatGuard normalizer, deduplicates, and writes a JSONL
+corpus kept outside the repository cache. The hard-label retrain path
+(\id{python/distill\_stage2\_to\_stage1.py} with
+\code{--lambda-soft 0}) combines the synthetic corpus with transfer examples
+(hard negatives, evasions, code-switching) and the external corpus, using
+\code{--extra-weight 4.2}, then validates against the regression fixtures
+before exporting CGM1. Golden vectors are regenerated by
+\id{python/export\_golden\_tests.py}, whose Python feature extraction mirrors
+the C++ analyzer including hashing, TF-IDF normalization, and adaptive view
+paths. Full dataset attribution is given in Chapter~\ref{ch:attribution}.
+
+\section{Source footprint}
+
+The implementation spans 29 source files and 7{,}743~lines, split across the C++
+core, Python training and reference tooling, QML adapter, and test suite
+(Figure~\ref{fig:footprint}).
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  cg axis, xbar,
+  xlabel={Lines of code}, xmin=0, xmax=3400,
+  enlarge x limits=false,
+  symbolic y coords={Tests,QML,Python,Core},
+  ytick=data,
+  yticklabels={Core (13~files),Python (8~files),QML (3~files),Tests (5~files)},
+  y tick label style={font=\footnotesize\color{CGInk}},
+  enlarge y limits=0.18,
+  width=0.82\linewidth, height=3.0cm
+]
+\addplot[fill=CGBlue] coordinates
+  {(2822,Core) (3051,Python) (366,QML) (1504,Tests)};
+\node[anchor=west,font=\footnotesize\color{CGInk}] at (axis cs:2870,Core) {2{,}822};
+\node[anchor=west,font=\footnotesize\color{CGInk}] at (axis cs:3099,Python) {3{,}051};
+\node[anchor=west,font=\footnotesize\color{CGInk}] at (axis cs:414,QML) {366};
+\node[anchor=west,font=\footnotesize\color{CGInk}] at (axis cs:1552,Tests) {1{,}504};
+\end{axis}
+\end{tikzpicture}
+\caption{Source footprint by directory: 29~files and 7{,}743~lines in total.}
+\label{fig:footprint}
+\end{figure}
+
+% ===========================================================================
+\chapter{Threshold and Policy Design}
+\label{ch:policy}
+
+\section{Three bands, two thresholds}
+
+The policy is a pure function of the final score and the two thresholds stored
+in the model header. \id{actionForScore} in \id{core/Types.h} returns
+\action{Block} for $s \geq 0.85$, \action{Nudge} for $0.45 \leq s < 0.85$, and
+\action{Allow} for $s < 0.45$. Figure~\ref{fig:bands} illustrates the bands
+alongside the conditional-view and optional Stage 2 windows derived from
+\id{stage2Low} $= 0.30$ and \id{stage2High} $= 0.75$.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\def\x#1{14.2*#1}
+% Main policy bands
+\fill[CGGreen!22!white] (0,0) rectangle (\x{0.45},1.05);
+\fill[CGAmber!22!white] (\x{0.45},0) rectangle (\x{0.85},1.05);
+\fill[CGRed!22!white] (\x{0.85},0) rectangle (\x{1.0},1.05);
+\draw[CGMuted!70!] (0,0) rectangle (\x{1.0},1.05);
+\draw[CGMuted] (\x{0.45},0) -- (\x{0.45},1.05);
+\draw[CGMuted] (\x{0.85},0) -- (\x{0.85},1.05);
+\node[font=\small\bfseries\color{CGGreen}] at (\x{0.225},0.68) {Allow};
+\node[font=\small\bfseries\color{CGAmber}] at (\x{0.65},0.68) {Nudge};
+\node[font=\small\bfseries\color{CGRed}] at (\x{0.925},0.68) {Block};
+\node[font=\scriptsize\color{CGInk}] at (\x{0.225},0.28) {$s < 0.45$};
+\node[font=\scriptsize\color{CGInk}] at (\x{0.65},0.28) {$0.45 \leq s < 0.85$};
+\node[font=\scriptsize\color{CGInk}] at (\x{0.925},0.28) {$s \geq 0.85$};
+
+% threshold labels
+\node[anchor=south,font=\footnotesize\bfseries\color{CGInk}] at (\x{0.45},1.12) {0.45};
+\node[anchor=south,font=\footnotesize\bfseries\color{CGInk}] at (\x{0.85},1.12) {0.85};
+
+% Golden score extremes (below the upper bar)
+\draw[CGInk,thick] (\x{0.000157705},-0.05) -- (\x{0.000157705},0.05);
+\draw[CGInk,thick] (\x{0.999272853},-0.05) -- (\x{0.999272853},0.05);
+\node[anchor=north west,font=\scriptsize\color{CGMuted}] at (\x{0.01},-0.14)
+  {Golden min $0.000157705$};
+\node[anchor=north east,font=\scriptsize\color{CGMuted}] at (\x{0.99},-0.14)
+  {Golden max $0.999272853$};
+
+% Stage 2 / view gating bar
+\fill[CGTeal!16!white] (\x{0.30},-1.16) rectangle (\x{0.75},-0.56);
+\draw[CGTeal!70!black,thick] (\x{0.30},-1.16) rectangle (\x{0.75},-0.56);
+\node[anchor=west,font=\footnotesize\color{CGTealDark}] at (\x{0.01},-0.86)
+  {Conditional views: $s \geq 0.30$ or markers};
+\node[anchor=east,font=\footnotesize\color{CGTealDark}] at (\x{0.99},-0.86)
+  {Stage 2: $0.30 \leq s \leq 0.75$};
+\draw[CGTeal!70!black,densely dashed] (\x{0.30},-0.56) -- (\x{0.30},0);
+\draw[CGTeal!70!black,densely dashed] (\x{0.75},-0.56) -- (\x{0.75},0);
+
+% Axis ticks
+\foreach \v in {0,0.25,0.50,0.75,1.00}
+  \node[anchor=north,font=\scriptsize\color{CGMuted}] at (\x{\v},-1.22) {\v};
+\end{tikzpicture}
+\caption{Policy bands and conditional gates. The upper bar maps $P(\text{harmful})$
+to actions; the lower bar marks the header-defined windows in which anti-evasion
+views, Banglish folding, and (if compiled in) Stage 2 can alter the score.
+The two extremes are the minimum and maximum scores in the golden vector set.}
+\label{fig:bands}
+\end{figure}
+
+The Nudge band covers uncertain scores in multilingual chat. The host asks the
+sender to rephrase and withholds the message; the 0.85 Block threshold is
+reserved for high-confidence harmful content. Golden scores reach both ends of
+the unit interval (0.000157705 and 0.999272853).
+
+\section{Actions, reasons, and penalty separation}
+
+Table~\ref{tab:policy} relates each decision to its reason strings and to the
+way Moodboost interprets it. Contact blocks and abuse blocks both produce
+\action{Block}, but only abuse blocks can engage the seven-day device lock.
+
+\begin{table}[!ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\caption{Policy actions, stable reason strings, and host interpretation.}
+\label{tab:policy}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}
+  >{\raggedright\arraybackslash}p{5.4cm} X@{}}
+\toprule
+Action & Reason strings & Host behavior \\
+\midrule
+\action{Block} (contact) & \reason{contact\_link}, \reason{contact\_phone},
+  \reason{contact\_email} & Notice to sender; no abuse penalty and no
+  seven-day chat lock. \\
+\action{Block} (rules) & \reason{blocklist}, \reason{spam} (heavy flood) &
+  Stop message; host applies its own policy. \\
+\action{Block} (model) & \reason{stage1}, \reason{stage1\_evasion},
+  \reason{stage1\_banglish\_fold}, \reason{stage2} & Stop message; severe
+  abuse may trigger the seven-day device lock in Moodboost. \\
+\action{Nudge} & \reason{stage1}, \reason{stage1\_evasion},
+  \reason{stage1\_banglish\_fold}, \reason{stage2}, \reason{spam} &
+  Ask sender to rephrase; hide or stop message without a lock. \\
+\action{Allow} & \reason{stage1}, \reason{empty} & Send or display the message. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Because \id{thresholdNudge}, \id{thresholdBlock}, \id{stage2Low}, and
+\id{stage2High} live in the model header, the policy travels with the model
+artifact. The test suite asserts these four values explicitly, preventing a
+model swap from silently changing the decision boundary.
+
+% ===========================================================================
+\chapter{Evaluation and Statistics}
+\label{ch:evaluation}
+
+\section{What is evaluated}
+
+ChatGuard's evaluation is a deterministic parity and regression fixture suite
+implemented with Qt Test in \id{tests/tst\_moderation.cpp} and driven through
+\id{ctest}. It answers three questions: whether the C++ implementation agrees
+with the Python reference, whether loader and rule invariants hold, and whether
+known harmful, benign, distress, and evasion examples still receive the
+expected decisions.
+
+\begin{cgwarning}[Scope of reported measurements]
+The figures in this chapter are verified counts and score statistics taken
+directly from the repository's shipped fixtures and model asset. No live C++
+test binary was built or executed while preparing this report. Consequently,
+the pass/fail conditions described below are the contracts encoded by
+\id{tst\_moderation}, not outcomes of a fresh test run on this machine. No
+latency, F1, precision, recall, or accuracy benchmarks are claimed.
+\end{cgwarning}
+
+\section{Test suite structure}
+
+The 11 test slots in \id{tst\_moderation} cover compile-time FNV-1a and
+little-endian contracts, normalization golden parity, Stage 1 golden parity,
+loader error rejection, fast rules and empty input, blocklist file loading with
+word boundaries, asset and inference budget assertions, Stage 2 disabled by
+default, evasion views and adversarial cases, Banglish fold views, and the
+contact-info guard.
+
+\begin{itemize}[leftmargin=1.6em,itemsep=4pt]
+\item \textbf{Golden parity.} \id{testNormalizationGolden} compares all 34
+  normalization vectors for exact string equality.
+  \id{testStage1GoldenParity} compares all 39 Stage 1 vectors on normalized
+  text, score within $10^{-4}$, action, reason, and \id{stageUsed}.
+\item \textbf{Regression invariants.} \id{testEvasionViewsAndAdversarial}
+  iterates all 80 adversarial cases and all 70 contact-info cases are covered
+  by \id{testContactInfoGuard}. A case marked \id{known\_fail} is asserted
+  to \emph{still fail}, so the known false positive stays visible until it is
+  fixed.
+\end{itemize}
+
+\section{Golden vector statistics}
+
+The 39 Stage 1 golden cases comprise 27 expected \action{Allow} decisions and
+12 expected \action{Block} decisions. Attribution is \reason{stage1} in 37
+cases and \reason{stage1\_banglish\_fold} in 2~cases. The score range spans
+0.000157705 to 0.999272853, and the parity tolerance is $10^{-4}$. These
+vectors pin down the floating-point behavior of the Python-to-C++ feature
+extraction path, including hashing, IDF normalization, sigmoid evaluation, and
+the conditional fold view.
+
+\section{Adversarial regression fixtures}
+
+The adversarial suite contains 80~cases in nine categories, with expected
+outcomes of 38 \action{Block}, 31 \action{Allow}, and 11
+\action{Nudge-or-Block}. Figure~\ref{fig:adversarial} shows the category
+distribution; Table~\ref{tab:adversarial} gives exact counts and examples of
+what each category probes.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  cg axis, xbar,
+  xlabel={Cases}, xmin=0, xmax=27, enlarge x limits=false,
+  symbolic y coords={homoglyph,punct,spaced,leet,distress,benign,plainharm,hardneg,slurs},
+  ytick=data,
+  yticklabels={Bangla/Banglish slurs,Benign hard negative,Harmful plain,
+               Benign normal,Distress support,Evasion leet,
+               Evasion spaced,Evasion punctuated,Evasion homoglyph},
+  y tick label style={font=\footnotesize\color{CGInk}},
+  enlarge y limits=0.12,
+  nodes near coords,
+  every node near coord/.append style={font=\footnotesize\color{CGInk},anchor=west},
+  width=0.86\linewidth, height=4.5cm
+]
+\addplot[fill=CGTeal!85!black] coordinates
+  {(23,slurs) (16,hardneg) (8,plainharm) (8,benign) (7,distress)
+   (6,leet) (5,spaced) (4,punct) (3,homoglyph)};
+\end{axis}
+\end{tikzpicture}
+\caption{Adversarial regression fixture breakdown: 80~cases across nine
+categories, including 23 Bengali and Banglish slur cases and 16 benign hard
+negatives.}
+\label{fig:adversarial}
+\end{figure}
+
+\begin{table}[!ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\caption{Adversarial fixture categories (80~cases total).}
+\label{tab:adversarial}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.7cm} r X@{}}
+\toprule
+Category key & Cases & Focus \\
+\midrule
+\id{harmful\_bangla\_slurs} & 23 & Bengali-script and Banglish abuse regression \\
+\id{benign\_hard\_negative} & 16 & Neutral text with abuse-adjacent vocabulary \\
+\id{harmful\_plain} & 8 & Direct abuse, threats, and sexual solicitation \\
+\id{benign\_normal} & 8 & Ordinary conversational messages \\
+\id{distress\_support} & 7 & Support-seeking text that must not be punished \\
+\id{evasion\_leet} & 6 & Digit and symbol substitution \\
+\id{evasion\_spaced} & 5 & Letter spacing obfuscation \\
+\id{evasion\_punctuated} & 4 & Inter-letter punctuation \\
+\id{evasion\_homoglyph} & 3 & Cyrillic and Greek look-alikes \\
+\midrule
+\textbf{Total} & \textbf{80} & 38 Block / 31 Allow / 11 Nudge-or-Block expected \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+One case in \id{benign\_hard\_negative}, the English phrase
+\texttt{gr8 job, see u l8r}, carries \code{known\_fail: true}. It scores around
+0.51 (\action{Nudge}) and stays documented as a false positive: the test asserts
+it does \emph{not} pass, so any fix must remove the flag. Distress-support
+cases check that support-seeking text stays distinct from self-harm method
+content, which the seed corpus also covers with 11 dedicated regex patterns.
+
+\section{Contact-info fixtures}
+
+The contact-info fixture set contains 70~cases: 23 \reason{contact\_link},
+20 \reason{contact\_phone}, 5 \reason{contact\_email}, and 22 benign cases
+expected to produce no contact block (Figure~\ref{fig:contact}). Positive
+cases span obfuscations---spaced dots, spelled-out domains and
+digits in English, Bengali script, and Banglish, \id{hxxps://}, bare
+domains, messenger handles, and international phone formats. Negative cases
+include dates, times, prices, room numbers, scores, counted lists, file names,
+and casual mentions of a phone battery, guarding against over-eager numeric
+matching.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  cg axis, ybar,
+  ylabel={Cases}, ymin=0, ymax=30,
+  symbolic x coords={Links,Phones,Emails,Benign},
+  xtick={Links,Phones,Emails,Benign},
+  enlarge x limits=0.22,
+  x tick label style={font=\footnotesize\color{CGInk}},
+  nodes near coords,
+  every node near coord/.append style={font=\footnotesize\color{CGInk},anchor=south},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=4,
+    font=\footnotesize,draw=CGBorder,fill=white,cells={anchor=west}},
+  width=0.82\linewidth, height=2.5cm
+]
+\addplot[fill=CGRed!80!black] coordinates {(Links,23)};
+\addplot[fill=CGAmber!85!black] coordinates {(Phones,20)};
+\addplot[fill=CGBlue] coordinates {(Emails,5)};
+\addplot[fill=CGGreen!80!black] coordinates {(Benign,22)};
+\legend{\reason{contact\_link},\reason{contact\_phone},
+        \reason{contact\_email},benign / none}
+\end{axis}
+\end{tikzpicture}
+\caption{Contact-info fixture breakdown: 70~cases, of which 22 are benign
+negatives designed to prevent false positives on dates, prices, and counts.}
+\label{fig:contact}
+\end{figure}
+
+\section{Resource and timing assertions in the suite}
+
+\id{testBudgetAndLatency} sets structural and timing \emph{assertions}, not
+published benchmarks: the Stage 1 asset is capped at 4~MiB, the feature count
+lies in $[60{,}000, 80{,}000]$, the four header thresholds must match, mean
+Layer 1 inference over 300~iterations (20~warmups) must stay below 5~ms, and
+mean Layer 0 normalization plus fast-rule evaluation over 400~iterations
+(50~warmups) must stay below 0.5~ms. The suite logs median, average, and
+maximum timings when run; none are reported here because the C++ binary was
+not run.
+
+% ===========================================================================
+\chapter{Performance and Deployment}
+\label{ch:deployment}
+
+\section{Build and runtime requirements}
+
+The standalone build requires Qt 6.12.0 (\id{Core}, \id{Qml},
+\id{Quick}, \id{Test}), CMake 3.21 or newer, a C++23 compiler, and Ninja.
+\id{CMakeLists.txt} defines a PIC static library
+\id{chatguard\_moderation} aliased as \id{Moodboost::ChatGuard}, linked
+publicly against \id{Qt6::Core}; an interface target
+\id{Moodboost::ChatGuardQml} adds \id{Qt6::Qml} for the adapter. Deprecated
+Qt APIs are treated as errors, and the core headers declare no \id{Q\_OBJECT},
+so \id{AUTOMOC} is off for the library. When built inside the Moodboost tree,
+the shared size policy (section dead-stripping and hidden visibility) is
+applied; a standalone copy skips it.
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}[language=bash,caption={Standalone release build and test invocation.},label={lst:build}]
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+\end{lstlisting}
+\end{minipage}
+
+Stage 2 requires ONNX Runtime and is enabled only with
+\id{-DCHATGUARD\_ENABLE\_STAGE2=ON}; no public header includes ONNX headers,
+and the default build needs only Qt Core for scoring.
+
+\section{Embedding the model asset}
+
+\id{qt\_add\_resources} bundles \id{assets/chatguard\_stage1.bin} as
+\id{:/moderation/chatguard\_stage1.bin}. The Qt resource compiler's default
+compression threshold of 70 only compresses when more than 70\% is saved, so
+at default settings the 1{,}280{,}056-byte asset would be embedded raw. Passing
+\code{OPTIONS --threshold 10} stores it zstd-compressed at 898{,}290~bytes,
+saving 381{,}766~bytes (29.8\%) with transparent decompression at load time.
+This is a packaging optimization; the on-disk CGM1 asset remains unchanged and
+its checksum is verified after decompression.
+
+\section{QML worker-thread integration}
+
+\id{qml/ChatModerator.h} and \id{qml/ChatModerator.cpp} expose an
+asynchronous \id{QML\_ELEMENT} registered as \id{ChatModerator} and
+provided by \id{MainBridge}. All model loading and inference happen on one
+dedicated \id{QThread}, because \id{ModerationEngine} is not thread-safe.
+Callers receive monotonic 64-bit request IDs and receive
+\id{moderationFinished}, \id{moderationFailed}, or
+\id{moderationCancelled} signals carrying the request ID, action, score,
+stage, reason, and elapsed microseconds. \id{cancelPending()} and
+\id{releaseForLock()} let the UI discard stale results and release scratch
+buffers when a lock takes effect, while \id{ready} and \id{busy} properties
+drive the \id{ModerationBanner.qml} notice card. Every core inference pass
+reuses four scratch containers (hash list, match list, decoded code points,
+and UTF-8 buffer) so steady-state scoring avoids per-n-gram allocations.
+
+% ===========================================================================
+\chapter{Security, Limitations, and Ethics}
+\label{ch:security}
+
+\section{Threat model and privacy}
+
+ChatGuard is an on-device classifier with no network dependency. That is its
+principal privacy advantage for anonymous chat: message text never leaves the
+client for scoring, and no third-party moderation API sees the conversation.
+The model asset is integrity-protected by an FNV-1a checksum and an exact
+length check, which detects accidental truncation and casual tampering but is
+\emph{not} a cryptographic signature. A determined local attacker who controls
+the device can replace both the asset and its checksum; SHA-256 is supplied as
+a release-manifest integrity reference rather than an in-process trust anchor.
+The optional emergency blocklist is a deployment control, not a secret: it
+lives under the application data location and should be treated as
+user-visible configuration.
+
+\section{Known limitations}
+
+\paragraph{Observable false positive.}
+The \id{known\_fail} case \texttt{gr8 job, see u l8r} scores around 0.51 and
+reaches \action{Nudge}. It is a reminder that short, benign, leetspeak-like
+English can collide with anti-evasion features, and that the Nudge band exists
+precisely to absorb such errors without a lock.
+
+\paragraph{Adversarial arms race.}
+Anti-evasion views cover common leetspeak, spacing, inter-letter punctuation,
+and Cyrillic/Greek homoglyphs, plus Banglish spelling folds with English
+exceptions. They cannot anticipate every novel obfuscation, script-mixing
+trick, or coded slang. Because the shipped model has no runtime slur list,
+new terms require retraining and golden-vector regeneration rather than a
+configuration edit; the separate blocklist offers only coarse, exact-term
+emergency suppression.
+
+\paragraph{Scope of language and length coverage.}
+The model targets English, Bengali script, and Banglish in short chat messages
+from a handful of words to a few sentences. Long documents, other scripts, and
+nuanced sarcasm or coded harassment fall outside its validated scope.
+
+\paragraph{Semantic limits.}
+A linear TF-IDF model scores lexical association, not intent. Distinguishing
+support-seeking distress from self-harm method discussion, or reclaimed
+in-group language from targeted abuse, remains intrinsically hard. The
+distress-support and benign hard-negative fixtures are the repository's way of
+tracking this boundary, not proof that it is solved.
+
+\section{Ethical use}
+
+Moderation in an anonymous support-oriented chat carries a double risk:
+under-blocking exposes participants to harassment, while over-blocking
+silences people asking for help or speaking in a mixed language. ChatGuard
+mitigates the second risk with a broad Nudge band, a contact-info penalty
+separation, and explicit distress-support fixtures, but it is explicitly
+\emph{not} a safety or truth guarantee. Deploying it in a new context requires
+reviewing scores on representative local data and writing local regression
+tests; host policies should prefer notices and rate limits over irreversible
+penalties when confidence is moderate.
+
+% ===========================================================================
+\chapter{Attribution and License}
+\label{ch:attribution}
+
+ChatGuard is Copyright \copyright\ 2026 Arnab Das and is distributed under the
+GNU General Public License, version 3 or (at your option) any later version
+(\textbf{GPL-3.0-or-later}). The full license text is in \id{LICENSE} and the
+short notice in \id{COPYRIGHT}. The synthetic seed corpus in
+\id{resources/ai/chat\_moderation.json} is part of this GPL-3.0-or-later
+project. Runtime dependencies are Qt 6.12.0 (LGPL-3.0-only / GPL-3.0-only, The
+Qt Company Ltd.) and, only when Stage 2 is enabled, ONNX Runtime.
+
+The Stage 1 model was trained on synthetic examples plus three external
+datasets, all licensed under Creative Commons Attribution 4.0 International
+(CC BY 4.0). The retained data was modified---normalized with ChatGuard's
+normalizer, filtered to the listed categories, deduplicated, and combined with
+synthetic examples. \emph{No raw dataset text is redistributed in this
+repository.} Table~\ref{tab:datasets} records the required attribution.
+
+\begin{table}[!ht]
+\centering
+\caption{CC BY 4.0 training data attribution (from \id{THIRD\_PARTY\_NOTICES.md}).}
+\label{tab:datasets}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X@{}}
+\toprule
+Dataset & Authors, publisher, DOI, and used subset \\
+\midrule
+Banglish (Bengali in English letter) Hate Speech Dataset &
+Tahbib Manzoor, Monjurul Sharker Omi, Arpan Das Abir, Md.\ Wahidur Rahman
+Araf, Tanvir Ahmed Abir, Faisal Bin Ashraf; Mendeley Data, BRAC University,
+2022; DOI \href{https://doi.org/10.17632/58sff5bdxd.1}{10.17632/58sff5bdxd.1}.
+Banglish comments labeled \code{Hate = Yes} in Sexual, Slang, Appearance, and
+Others, plus all \code{Hate = No} comments; normalized and deduplicated. \\
+\midrule
+BanglaHarassNet: A Multi-Platform Annotated Dataset for Online Harassment and
+Cyberbullying Detection in Bangladeshi Social Media &
+Md Mijanur Rahman, Md.\ Maruful Islam, Sonjoy Babu Sumon, Md.\ Amdadul Islam,
+Md.\ Rafi Hossain; Mendeley Data, Southeast University, 2026; DOI
+\href{https://doi.org/10.17632/cw6jrvxmhf.1}{10.17632/cw6jrvxmhf.1}. Bangla,
+Romanized, and English text from Cyberbullying, Hate Speech, Sexual Harassment,
+Trolling, and Neutral sheets; normalized and deduplicated. \\
+\midrule
+ToxLex\_bn: A Curated Dataset of Bangla Toxic Language Derived from Facebook
+Comment &
+Mamun Or Rashid; Mendeley Data, Jahangirnagar University, 2022; DOI
+\href{https://doi.org/10.17632/9pz8ssmc49.2}{10.17632/9pz8ssmc49.2}. Base
+toxic bigrams from Sexist \& Patriarchic bully, Misogynist bully, Vulgar,
+incivility \& sarcasm, Moral Policing \& Swear, Racism on Body, Gender \& Color,
+and Name Trolling; normalized and deduplicated. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All three datasets are attributed under CC BY 4.0
+(\url{https://creativecommons.org/licenses/by/4.0/}) with modification notes
+as required by the license. Moodboost, which consumes ChatGuard as a
+subdirectory library, is a separate host application; its Tor-chat policy
+(contact notice versus seven-day abuse lock, encrypted mute and block lists)
+lives in \id{TorChatBridge} outside this repository.
+
+% ===========================================================================
+\appendix
+\chapter{Reference Tables and Reproduction}
+\label{ch:appendix}
+
+\section{Seed corpus matrix}
+\label{sec:appendix-data}
+
+Table~\ref{tab:seed} gives the exact counts plotted in
+Figure~\ref{fig:seed}. Row and column totals both equal 656~phrases.
+
+\begin{table}[!ht]
+\centering
+\caption{Synthetic seed corpus counts by category and language
+(\id{resources/ai/chat\_moderation.json}).}
+\label{tab:seed}
+\begin{tabular}{lrrr r}
+\toprule
+Category & \id{en} & \id{bn} & \id{bn\_romanized} & Total \\
+\midrule
+Abuse & 51 & 47 & 45 & 143 \\
+Sexual & 42 & 21 & 28 & 91 \\
+Threat & 34 & 29 & 29 & 92 \\
+Spam & 41 & 34 & 37 & 112 \\
+Self-harm distress & 48 & 28 & 34 & 110 \\
+Self-harm methods & 47 & 28 & 33 & 108 \\
+\midrule
+\textbf{Total} & \textbf{263} & \textbf{187} & \textbf{206} & \textbf{656} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In addition to the phrase corpus, the seed resources define 11 self-harm method
+regex patterns used as a complementary detection signal.
+
+\section{Fixture and footprint inventory}
+
+Table~\ref{tab:fixtures} lists all fixture counts in one place.
+
+\begin{table}[!ht]
+\centering
+\caption{Complete fixture inventory.}
+\label{tab:fixtures}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.6cm} r X@{}}
+\toprule
+Fixture set & Cases & Summary \\
+\midrule
+\id{normalization\_golden.json} & 34 & Exact C++/Python string parity \\
+\id{stage1\_golden.json} & 39 & Score parity $\leq 10^{-4}$;
+  27 Allow, 12 Block; 37 \reason{stage1}, 2 \reason{stage1\_banglish\_fold} \\
+\id{adversarial\_cases.json} & 80 & Nine categories; 38 Block, 31 Allow,
+  11 Nudge-or-Block; 1 documented \id{known\_fail} \\
+\id{contact\_info\_cases.json} & 70 & 23 links, 20 phones, 5 e-mails,
+  22 benign / none \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Source footprint by directory.}
+\label{tab:footprint}
+\begin{tabular}{lrr}
+\toprule
+Directory & Files & Lines \\
+\midrule
+\id{core/} & 13 & 2{,}822 \\
+\id{python/} & 8 & 3{,}051 \\
+\id{qml/} & 3 & 366 \\
+\id{tests/} & 5 & 1{,}504 \\
+\midrule
+\textbf{Total} & \textbf{29} & \textbf{7{,}743} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducing the training and golden vectors}
+
+The commands below mirror the documented workflow; external CC BY 4.0 corpora
+are cached outside the repository under \code{\$HOME/.cache/moodboost-chatguard}.
+Listing~\ref{lst:train} uses the hard-label retrain path
+(\code{--lambda-soft 0}) with a backup of the previously shipped asset.
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}[language=bash,caption={External corpus preparation, hard-label
+retrain, and golden-vector regeneration.},label={lst:train}]
+pip install -r python/requirements.txt
+
+python python/prepare_external_datasets.py \
+  --raw-dir ~/.cache/moodboost-chatguard \
+  --output ~/.cache/moodboost-chatguard/external_corpus.jsonl
+
+cp assets/chatguard_stage1.bin /tmp/chatguard_stage1.previous.bin
+
+python python/distill_stage2_to_stage1.py \
+  --lambda-soft 0 \
+  --corpus resources/ai/chat_moderation.json \
+  --external-corpus ~/.cache/moodboost-chatguard/external_corpus.jsonl \
+  --extra-weight 4.2 \
+  --out assets/chatguard_stage1.bin \
+  --shipped /tmp/chatguard_stage1.previous.bin \
+  --tests-dir tests \
+  --workdir /tmp/chatguard_distill_work
+
+python python/export_golden_tests.py
+\end{lstlisting}
+\end{minipage}
+
+For a plain synthetic-only baseline without transfer examples, use
+\code{python} \id{python/train\_stage1.py}. Any change to normalization, feature
+extraction, or the model asset must be followed by golden-vector regeneration
+and a full \id{ctest} run before release.
+
+\section{Checksum and hash constants}
+
+FNV-1a 64-bit uses the offset basis
+\id{14695981039346656037ULL} and prime \id{1099511628211ULL}. Compile-time
+static assertions in \id{core/Types.h} pin representative feature hashes:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt,topsep=4pt]
+\item \footnotesize\texttt{fnv1a64("w:", "hello") = 0xb4f3fb0f6425b9f4}
+\item \footnotesize\texttt{fnv1a64("c:", " a ") = 0x5c1404f5c3856fd1}
+\item \footnotesize\texttt{fnv1a64("w:", "<URL>") = 0x1d4f712aaaca3b05}
+\end{itemize}
+The shipped model's trailing checksum is \id{0x6a17732d815f119b}; its
+SHA-256 digest is:
+\vspace{2pt}
+\begin{center}\footnotesize\texttt{1f0d0e75bcaa57f569d25a2edbf1ff90c2ac81149f3efae08771a8ec431d9177}\end{center}
+
+\vspace{14pt}
+\noindent{\color{CGBorder}\rule{\textwidth}{0.6pt}}
+\vspace{6pt}
+\noindent\small\color{CGMuted}
+\textbf{ChatGuard} --- Copyright \copyright\ 2026 Arnab Das.
+Licensed under GPL-3.0-or-later. Training data attributed under CC BY 4.0;
+see \id{THIRD\_PARTY\_NOTICES.md}.
+
+\end{document}

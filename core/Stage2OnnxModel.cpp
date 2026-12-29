@@ -190,8 +190,11 @@ void Stage2OnnxModel::unload()
     }
     m_impl->session.reset();
     m_impl->sessionLoaded = false;
+    m_impl->loadAttempted = false;
     m_impl->inputNames.clear();
+    m_impl->inputNameStorage.clear();
     m_impl->outputNames.clear();
+    m_impl->outputNameStorage.clear();
     m_impl->vocab.clear();
     m_impl->vocabTokens.clear();
 }
@@ -311,9 +314,8 @@ std::optional<float> Stage2OnnxModel::predictProbability(const QString& normaliz
         if (logits == nullptr || elementCount < 2) {
             return std::nullopt;
         }
-        const std::size_t classes = elementCount == 2 ? 2 : 2;
         // Convention: class 0 = benign, class 1 = harmful.
-        return sigmoid(logits[classes - 1] - logits[0]);
+        return sigmoid(logits[1] - logits[0]);
     } catch (const Ort::Exception&) {
         return std::nullopt;
     }

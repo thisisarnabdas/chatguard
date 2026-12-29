@@ -41,7 +41,10 @@ public:
     explicit ChatModerator(const QString& assetPath, QObject* parent = nullptr);
     ~ChatModerator() override;
 
-    [[nodiscard]] bool isReady() const noexcept { return m_ready; }
+    [[nodiscard]] bool isReady() const noexcept
+    {
+        return m_ready.load(std::memory_order_relaxed);
+    }
     [[nodiscard]] bool isBusy() const noexcept { return m_pendingCount > 0; }
 
     quint64 moderate(const QString& text);
@@ -78,7 +81,7 @@ private:
     QString m_assetPath;
     quint64 m_nextRequestId = 1;
     int m_pendingCount = 0;
-    bool m_ready = false;
+    std::atomic<bool> m_ready{false};
 };
 
 } // namespace moodboost::chatguard

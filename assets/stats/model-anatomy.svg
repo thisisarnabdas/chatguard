@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 580" width="880" height="580" role="img" aria-labelledby="title desc">
+  <title id="title">ChatGuard CGM1 v1 model anatomy</title>
+  <desc id="desc">Proportional breakdown of the 1,280,056 byte CGM1 model: 48 byte header, 80,000 sixteen-byte feature records, 8 byte FNV-1a checksum; feature record layout, weight sign split, IDF and weight ranges, and Qt rcc compression from 1,280,056 to 898,290 bytes.</desc>
+  <rect x="0.5" y="0.5" width="879" height="579" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <path d="M1 70 H879" stroke="#d0d7de"/>
+  <path d="M1 14 A14 14 0 0 1 15 1 H865 A14 14 0 0 1 879 15 V70 H1 Z" fill="#f6f8fa"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="28" y="32" font-size="19" font-weight="700" fill="#1f2328">CGM1 v1 — model anatomy</text>
+    <text x="28" y="54" font-size="12" fill="#57606a">assets/chatguard_stage1.bin · 1,280,056 bytes (1.22 MiB) · 80,000 features</text>
+    <text x="852" y="32" font-size="11" text-anchor="end" fill="#57606a">SHA-256 1f0d0e75…431d9177</text>
+    <text x="852" y="53" font-size="11" text-anchor="end" fill="#0f766e">checksum 0x6a17732d815f119b · valid</text>
+
+    <!-- File layout -->
+    <text x="28" y="97" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">FILE LAYOUT</text>
+    <rect x="28" y="109" width="820" height="28" rx="6" fill="#0f766e"/>
+    <rect x="846" y="109" width="6" height="28" rx="2" fill="#d97706"/>
+    <text x="438" y="128" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">80,000 feature records × 16 B = 1,280,000 B (99.996%)</text>
+    <circle cx="34" cy="157" r="4" fill="#d97706"/>
+    <text x="45" y="161" font-size="11" fill="#57606a">48 B header + 8 B FNV-1a checksum = 56 B (0.004%, end cap enlarged for visibility)</text>
+
+    <!-- Feature record -->
+    <text x="28" y="198" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">16-BYTE FEATURE RECORD (80,000 × 16 B)</text>
+    <rect x="28" y="210" width="410" height="28" rx="4" fill="#1f6feb"/>
+    <rect x="440" y="210" width="204" height="28" rx="4" fill="#7d4698"/>
+    <rect x="646" y="210" width="204" height="28" rx="4" fill="#2ea043"/>
+    <text x="233" y="229" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">8 B · uint64 FNV-1a hash (50%)</text>
+    <text x="542" y="229" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">4 B · float32 IDF (25%)</text>
+    <text x="748" y="229" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">4 B · float32 weight (25%)</text>
+    <text x="28" y="258" font-size="11" fill="#57606a">word 1–2 grams + char 3–6 grams · hashes strictly sorted · all weights finite · bias 1.60265994</text>
+
+    <!-- Weight sign split -->
+    <text x="28" y="296" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">WEIGHT SIGN SPLIT (80,000)</text>
+    <rect x="28" y="308" width="424" height="28" rx="4" fill="#2ea043"/>
+    <rect x="454" y="308" width="400" height="28" rx="4" fill="#1f6feb"/>
+    <text x="240" y="327" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">40,968 positive (51.2%)</text>
+    <text x="654" y="327" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">39,032 negative (48.8%)</text>
+    <text x="28" y="357" font-size="11" fill="#57606a">weights −6.913 to +5.826 · mean +0.0047</text>
+    <text x="28" y="376" font-size="11" fill="#57606a">nudge 0.45 · block 0.85 · optional Stage 2 window [0.30, 0.75]</text>
+
+    <!-- IDF / weight ranges -->
+    <text x="500" y="296" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">VALUE RANGES</text>
+    <text x="500" y="320" font-size="11" font-weight="600" fill="#1f2328">IDF</text>
+    <text x="852" y="320" font-size="10" text-anchor="end" fill="#57606a">mean 9.204 (dot) · scale 0–12</text>
+    <rect x="540" y="330" width="312" height="6" rx="3" fill="#eaeef2"/>
+    <rect x="612" y="330" width="221.2" height="6" rx="3" fill="#7d4698"/>
+    <circle cx="779.3" cy="333" r="5" fill="#7d4698" stroke="#ffffff" stroke-width="2"/>
+    <text x="540" y="352" font-size="10" fill="#57606a">2.769 min</text>
+    <text x="852" y="352" font-size="10" text-anchor="end" fill="#57606a">11.276 max</text>
+    <text x="500" y="382" font-size="11" font-weight="600" fill="#1f2328">Weight</text>
+    <text x="852" y="382" font-size="10" text-anchor="end" fill="#57606a">mean +0.0047 (dot) · scale −7 to +6</text>
+    <rect x="540" y="392" width="312" height="6" rx="3" fill="#eaeef2"/>
+    <rect x="542.1" y="392" width="305.7" height="6" rx="3" fill="#2ea043"/>
+    <circle cx="706.0" cy="395" r="5" fill="#2ea043" stroke="#ffffff" stroke-width="2"/>
+    <text x="540" y="414" font-size="10" fill="#57606a">−6.913 min</text>
+    <text x="852" y="414" font-size="10" text-anchor="end" fill="#57606a">+5.826 max</text>
+
+    <!-- Embedded resource size -->
+    <path d="M28 446 H852" stroke="#eaeef2"/>
+    <text x="28" y="470" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">EMBEDDED RESOURCE SIZE (rcc --threshold 10)</text>
+    <rect x="28" y="480" width="824" height="24" rx="4" fill="#eaeef2"/>
+    <text x="40" y="496" font-size="11" font-weight="600" fill="#1f2328">raw asset: 1,280,056 B (100%)</text>
+    <rect x="28" y="512" width="578.2" height="24" rx="4" fill="#0f766e"/>
+    <text x="40" y="528" font-size="11" font-weight="600" fill="#ffffff">zstd-compressed Qt resource: 898,290 B (70.2%)</text>
+    <text x="852" y="528" font-size="12" font-weight="700" text-anchor="end" fill="#0f766e">−29.8% · 381,766 B saved</text>
+    <text x="28" y="562" font-size="10" fill="#57606a">Loader validates magic, version, header size, feature count, hash ordering, finite weights and checksum.</text>
+  </g>
+</svg>

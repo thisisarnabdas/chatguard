@@ -55,6 +55,7 @@ WORD_MIN_N = 1
 WORD_MAX_N = 2
 
 MAX_FEATURES = 80_000
+MAX_CGM1_FEATURES = 100_000  # Stage1LinearModel::kMaxFeatureCount
 THRESHOLD_NUDGE = 0.45
 THRESHOLD_BLOCK = 0.85
 STAGE2_LOW = 0.30
@@ -931,9 +932,9 @@ def load_external_corpus(path: Path) -> tuple[list[str], list[int]]:
 
 
 def build_dataset(
-    corpus_path: Path, external_corpus: Path | None = None
+    corpus_path: Path, external_corpus: Path | None = None, seed: int = 20261226
 ) -> tuple[list[str], list[int]]:
-    rng = random.Random(20261226)
+    rng = random.Random(seed)
     seeds = load_seed_phrases(corpus_path)
     harmful = build_harmful_docs(seeds, rng)
     benign = build_benign_docs(seeds, rng)
@@ -1097,16 +1098,43 @@ def load_cgm1(path: Path) -> dict[str, object]:
     expected = HEADER_BYTES + feature_count * 16 + CHECKSUM_BYTES
     if len(data) != expected:
         raise ValueError("Unexpected CGM1 length")
+    # Mirror the validation in Stage1LinearModel::loadFromBytes so the Python
+    # reference rejects the same malformed assets the C++ loader rejects.
+    if not (1 <= feature_count <= MAX_CGM1_FEATURES):
+        raise ValueError("Unsupported CGM1 feature count")
+    if struct.unpack_from("<I", data, 44)[0] != 0:
+        raise ValueError("Unsupported CGM1 reserved field")
+    char_min_n, char_max_n, word_min_n, word_max_n = data[12:16]
+    if not (1 <= char_min_n <= char_max_n <= 16 and 1 <= word_min_n <= word_max_n <= 2):
+        raise ValueError("Unsupported CGM1 n-gram bounds")
     stored_checksum = struct.unpack_from("<Q", data, len(data) - 8)[0]
     if stored_checksum != fnv1a64_bytes(data[:-8]):
         raise ValueError("CGM1 checksum mismatch")
     bias, nudge, block, s2_low, s2_high, idf_scale, weight_scale = struct.unpack_from(
         "<fffffff", data, 16
     )
+    if not all(
+        math.isfinite(v)
+        for v in (bias, nudge, block, s2_low, s2_high, idf_scale, weight_scale)
+    ):
+        raise ValueError("Non-finite CGM1 header value")
+    if not (
+        0.0 <= nudge <= block <= 1.0
+        and 0.0 <= s2_low <= s2_high <= 1.0
+        and idf_scale > 0.0
+        and weight_scale >= 0.0
+    ):
+        raise ValueError("Invalid CGM1 header parameters")
     features: dict[int, tuple[float, float]] = {}
     offset = HEADER_BYTES
+    previous_hash = -1
     for _ in range(feature_count):
         digest, idf_value, weight_value = struct.unpack_from("<Qff", data, offset)
+        if not (math.isfinite(idf_value) and math.isfinite(weight_value) and idf_value > 0.0):
+            raise ValueError("Invalid CGM1 feature values")
+        if digest <= previous_hash:
+            raise ValueError("CGM1 feature hashes are not strictly increasing")
+        previous_hash = digest
         features[digest] = (float(idf_value), float(weight_value))
         offset += 16
     return {
@@ -1172,15 +1200,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--external-corpus",
         type=Path,
         default=None,
-        help="Optional JSONL from prepare_external_datasets.py (MIT / CC BY 4.0 corpora).",
+        help="Optional JSONL from prepare_external_datasets.py (CC BY 4.0 corpora).",
     )
     parser.add_argument("--c-regularization", type=float, default=6.0)
-    parser.add_argument("--seed", type=int, default=20261226)
+    parser.add_argument(
+        "--seed", type=int, default=20261226,
+        help="Seed for synthetic dataset generation (evaluation split stays fixed).",
+    )
     args = parser.parse_args(argv)
 
-    if args.seed != 20261226:
-        print("warning: dataset generator uses a fixed seed; --seed only affects sampling")
-    docs, labels = build_dataset(args.corpus, args.external_corpus)
+    docs, labels = build_dataset(args.corpus, args.external_corpus, seed=args.seed)
     print(f"dataset docs={len(docs)} harmful={sum(labels)} benign={len(labels) - sum(labels)}")
     vectorizer, classifier = train_model(docs, labels, args.c_regularization)
     export_cgm1(args.output, vectorizer, classifier)

@@ -3,9 +3,9 @@
 """Export normalization and Stage 1 golden vectors from the Python reference.
 
 Run from anywhere:
-    python moderation/python/export_golden_tests.py
-The C++ tst_moderation suite compares Normalizer and Stage1LinearModel /
-ModerationEngine against these files.
+    python python/export_golden_tests.py
+The C++ tests/tst_moderation.cpp suite compares Normalizer and
+Stage1LinearModel / ModerationEngine against these files.
 """
 
 from __future__ import annotations

@@ -20,9 +20,12 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
+#include <utility>
 #include <vector>
 
 using namespace moodboost::chatguard;
@@ -62,6 +65,31 @@ std::span<const std::byte> asBytes(const QByteArray& bytes)
 {
     return std::span<const std::byte>(reinterpret_cast<const std::byte*>(bytes.constData()),
                                       static_cast<std::size_t>(bytes.size()));
+}
+
+void writeU32LE(QByteArray& bytes, qsizetype offset, std::uint32_t value)
+{
+    for (int i = 0; i < 4; ++i) {
+        bytes[offset + i] = static_cast<char>((value >> (8 * i)) & 0xFF);
+    }
+}
+
+void writeF32LE(QByteArray& bytes, qsizetype offset, float value)
+{
+    writeU32LE(bytes, offset, std::bit_cast<std::uint32_t>(value));
+}
+
+QByteArray withRecomputedChecksum(QByteArray payload)
+{
+    std::uint64_t hash = kFnvOffsetBasis;
+    for (const char ch : payload) {
+        hash ^= static_cast<unsigned char>(ch);
+        hash *= kFnvPrime;
+    }
+    for (int i = 0; i < 8; ++i) {
+        payload.append(static_cast<char>((hash >> (8 * i)) & 0xFF));
+    }
+    return payload;
 }
 
 } // namespace
@@ -213,6 +241,90 @@ void TestModeration::testStage1LoaderErrors()
         QVERIFY(!result.has_value());
         QCOMPARE(result.error(), LoadError::ChecksumMismatch);
     }
+
+    // Crafted valid-checksum payloads exercise the semantic validation that
+    // runs after the checksum (otherwise a bad field is masked by the mismatch).
+    QByteArray payload = valid;
+    payload.chop(Stage1LinearModel::kChecksumBytes);
+    const auto expectValidated = [](QByteArray bytes, LoadError expected) {
+        const QByteArray signedBytes = withRecomputedChecksum(std::move(bytes));
+        auto result = Stage1LinearModel::loadFromBytes(asBytes(signedBytes));
+        QVERIFY(!result.has_value());
+        QCOMPARE(result.error(), expected);
+    };
+
+    {
+        QByteArray bytes = payload;
+        bytes[6] = 49; // headerBytes != 48
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        writeU32LE(bytes, 44, 1); // reserved field must be zero
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload.first(48);
+        writeU32LE(bytes, 8, 0); // featureCount == 0
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload.first(48);
+        writeU32LE(bytes, 8, Stage1LinearModel::kMaxFeatureCount + 1);
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        bytes[12] = 0; // charMinN == 0
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        bytes[13] = 17; // charMaxN > 16
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        bytes[14] = 0; // wordMinN == 0
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        bytes[15] = 3; // wordMaxN > 2
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        writeF32LE(bytes, 16, std::numeric_limits<float>::quiet_NaN()); // bias
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        writeF32LE(bytes, 20, 0.9F); // thresholdNudge > thresholdBlock
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        writeF32LE(bytes, 28, 0.9F); // stage2Low > stage2High
+        expectValidated(std::move(bytes), LoadError::UnsupportedVersion);
+    }
+    {
+        QByteArray bytes = payload;
+        writeF32LE(bytes, 48 + 8, 0.0F); // first feature idf <= 0
+        expectValidated(std::move(bytes), LoadError::ChecksumMismatch);
+    }
+    {
+        QByteArray bytes = payload;
+        writeF32LE(bytes, 48 + 12, std::numeric_limits<float>::infinity()); // first feature weight
+        expectValidated(std::move(bytes), LoadError::ChecksumMismatch);
+    }
+    {
+        QByteArray bytes = payload;
+        for (int i = 0; i < 8; ++i) {
+            bytes[48 + 16 + i] = bytes[48 + i]; // duplicate feature hash
+        }
+        expectValidated(std::move(bytes), LoadError::ChecksumMismatch);
+    }
 }
 
 void TestModeration::testFastRulesAndEmptyInput()
@@ -362,7 +474,7 @@ void TestModeration::testBudgetAndLatency()
 
 void TestModeration::testStage2DisabledByDefault()
 {
-#ifndef CHATGUARD_ENABLE_STAGE2
+#if !defined(CHATGUARD_ENABLE_STAGE2) || !CHATGUARD_ENABLE_STAGE2
     QVERIFY(!Stage2OnnxModel::compiledWithStage2());
 #endif
     Stage2Options stage2;

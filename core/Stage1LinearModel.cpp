@@ -103,29 +103,6 @@ double sigmoid(double value) noexcept
     return z / (1.0 + z);
 }
 
-template <typename T>
-std::optional<T> readValueAt(std::span<const std::byte> data, std::size_t offset);
-
-template <>
-std::optional<std::uint16_t> readValueAt<std::uint16_t>(std::span<const std::byte> data,
-                                                         std::size_t offset)
-{
-    return readU16LE(data, offset);
-}
-
-template <>
-std::optional<std::uint32_t> readValueAt<std::uint32_t>(std::span<const std::byte> data,
-                                                         std::size_t offset)
-{
-    return readU32LE(data, offset);
-}
-
-template <>
-std::optional<float> readValueAt<float>(std::span<const std::byte> data, std::size_t offset)
-{
-    return readF32LE(data, offset);
-}
-
 } // namespace
 
 std::expected<Stage1LinearModel, LoadError>
@@ -373,7 +350,7 @@ float Stage1LinearModel::predictProbability(const QString& normalizedText)
     m_utf8Scratch.reserve(static_cast<std::size_t>(normalizedText.size()) * 3);
     for (qsizetype i = 0; i < normalizedText.size(); ++i) {
         const ushort u = normalizedText.at(i).unicode();
-        char bytes[4];
+        char bytes[4]{};
         std::size_t len = 0;
         if (QChar::isHighSurrogate(u)) {
             if (i + 1 < normalizedText.size()

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440" role="img" aria-labelledby="title desc">
+  <title id="title">ChatGuard synthetic seed corpus composition</title>
+  <desc id="desc">656 seed phrases across 6 categories and 3 languages: abuse 143 (en 51, bn 47, bn_romanized 45), sexual 91 (42/21/28), threat 92 (34/29/29), spam 112 (41/34/37), self_harm_distress 110 (48/28/34), self_harm_methods 108 (47/28/33). Language totals: en 263, bn 187, bn_romanized 206, plus 11 self-harm method regex patterns.</desc>
+  <rect x="0.5" y="0.5" width="879" height="439" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <path d="M1 70 H879" stroke="#d0d7de"/>
+  <path d="M1 14 A14 14 0 0 1 15 1 H865 A14 14 0 0 1 879 15 V70 H1 Z" fill="#f6f8fa"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="28" y="32" font-size="19" font-weight="700" fill="#1f2328">Synthetic seed corpus — 656 phrases</text>
+    <text x="28" y="54" font-size="12" fill="#57606a">resources/ai/chat_moderation.json · 6 categories × 3 languages + 11 self-harm method regex patterns</text>
+    <text x="852" y="32" font-size="11" text-anchor="end" fill="#57606a">18 category/language cells</text>
+
+    <!-- Legend -->
+    <circle cx="34" cy="90" r="5" fill="#1f6feb"/>
+    <text x="46" y="94" font-size="11" fill="#1f2328">English (en)</text>
+    <circle cx="176" cy="90" r="5" fill="#0f766e"/>
+    <text x="188" y="94" font-size="11" fill="#1f2328">Bengali script (bn)</text>
+    <circle cx="344" cy="90" r="5" fill="#7d4698"/>
+    <text x="356" y="94" font-size="11" fill="#1f2328">Banglish (bn_romanized)</text>
+    <text x="852" y="94" font-size="10" text-anchor="end" fill="#57606a">bar length proportional to phrases (max 143)</text>
+
+    <!-- Category stacked bars: x=170, scale 620/143 = 4.3357 px/phrase -->
+    <text x="28" y="130" font-size="12" font-weight="600" fill="#1f2328">abuse</text>
+    <rect x="170" y="116" width="221.1" height="24" rx="3" fill="#1f6feb"/>
+    <rect x="391.1" y="116" width="203.8" height="24" fill="#0f766e"/>
+    <rect x="594.9" y="116" width="195.1" height="24" rx="3" fill="#7d4698"/>
+    <text x="280" y="132" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">51 en</text>
+    <text x="493" y="132" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">47 bn</text>
+    <text x="692" y="132" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">45 bn_romanized</text>
+    <text x="806" y="132" font-size="12" font-weight="700" fill="#1f2328">143</text>
+
+    <text x="28" y="168" font-size="12" font-weight="600" fill="#1f2328">sexual</text>
+    <rect x="170" y="154" width="182.1" height="24" rx="3" fill="#1f6feb"/>
+    <rect x="352.1" y="154" width="91.0" height="24" fill="#0f766e"/>
+    <rect x="443.1" y="154" width="121.4" height="24" rx="3" fill="#7d4698"/>
+    <text x="261" y="170" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">42</text>
+    <text x="398" y="170" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">21</text>
+    <text x="504" y="170" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">28</text>
+    <text x="806" y="170" font-size="12" font-weight="700" fill="#1f2328">91</text>
+
+    <text x="28" y="206" font-size="12" font-weight="600" fill="#1f2328">threat</text>
+    <rect x="170" y="192" width="147.4" height="24" rx="3" fill="#1f6feb"/>
+    <rect x="317.4" y="192" width="125.7" height="24" fill="#0f766e"/>
+    <rect x="443.1" y="192" width="125.7" height="24" rx="3" fill="#7d4698"/>
+    <text x="244" y="208" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">34</text>
+    <text x="380" y="208" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">29</text>
+    <text x="506" y="208" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">29</text>
+    <text x="806" y="208" font-size="12" font-weight="700" fill="#1f2328">92</text>
+
+    <text x="28" y="244" font-size="12" font-weight="600" fill="#1f2328">spam</text>
+    <rect x="170" y="230" width="177.8" height="24" rx="3" fill="#1f6feb"/>
+    <rect x="347.8" y="230" width="147.4" height="24" fill="#0f766e"/>
+    <rect x="495.2" y="230" width="160.4" height="24" rx="3" fill="#7d4698"/>
+    <text x="259" y="246" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">41</text>
+    <text x="422" y="246" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">34</text>
+    <text x="575" y="246" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">37</text>
+    <text x="806" y="246" font-size="12" font-weight="700" fill="#1f2328">112</text>
+
+    <text x="28" y="282" font-size="12" font-weight="600" fill="#1f2328">self_harm_distress</text>
+    <rect x="170" y="268" width="208.1" height="24" rx="3" fill="#1f6feb"/>
+    <rect x="378.1" y="268" width="121.4" height="24" fill="#0f766e"/>
+    <rect x="499.5" y="268" width="147.4" height="24" rx="3" fill="#7d4698"/>
+    <text x="274" y="284" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">48</text>
+    <text x="439" y="284" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">28</text>
+    <text x="573" y="284" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">34</text>
+    <text x="806" y="284" font-size="12" font-weight="700" fill="#1f2328">110</text>
+
+    <text x="28" y="320" font-size="12" font-weight="600" fill="#1f2328">self_harm_methods</text>
+    <rect x="170" y="306" width="203.8" height="24" rx="3" fill="#1f6feb"/>
+    <rect x="373.8" y="306" width="121.4" height="24" fill="#0f766e"/>
+    <rect x="495.2" y="306" width="143.1" height="24" rx="3" fill="#7d4698"/>
+    <text x="272" y="322" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">47</text>
+    <text x="435" y="322" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">28</text>
+    <text x="567" y="322" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">33</text>
+    <text x="806" y="322" font-size="12" font-weight="700" fill="#1f2328">108</text>
+
+    <!-- Language totals -->
+    <path d="M28 346 H852" stroke="#eaeef2"/>
+    <text x="28" y="368" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">LANGUAGE TOTALS (656)</text>
+    <rect x="28" y="378" width="330.4" height="26" rx="4" fill="#1f6feb"/>
+    <rect x="358.4" y="378" width="234.9" height="26" fill="#0f766e"/>
+    <rect x="593.3" y="378" width="258.7" height="26" rx="4" fill="#7d4698"/>
+    <text x="193" y="395" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">en · 263 (40.1%)</text>
+    <text x="476" y="395" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">bn · 187 (28.5%)</text>
+    <text x="722" y="395" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">bn_romanized · 206 (31.4%)</text>
+    <text x="28" y="425" font-size="10" fill="#57606a">Seed corpus is part of this GPL-3.0-or-later project; training also uses 3 CC BY 4.0 external corpora.</text>
+  </g>
+</svg>

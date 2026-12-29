@@ -178,10 +178,9 @@ void ChatModerator::releaseForLock()
 
 void ChatModerator::onInitialized(bool ok)
 {
-    if (m_ready == ok) {
+    if (m_ready.exchange(ok, std::memory_order_relaxed) == ok) {
         return;
     }
-    m_ready = ok;
     emit readyChanged();
 }
 

@@ -41,7 +41,13 @@ import numpy as np
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from normalize import evasion_views, has_evasion_markers, normalize_text  # noqa: E402
+from normalize import (  # noqa: E402
+    evasion_views,
+    fold_banglish,
+    has_banglish_fold_markers,
+    has_evasion_markers,
+    normalize_text,
+)
 from train_stage1 import (  # noqa: E402
     DEFAULT_CORPUS_PATH,
     MAX_FEATURES,
@@ -235,13 +241,17 @@ def embed_docs(docs: list[str], workdir: Path, tag: str) -> np.ndarray:
     cache = workdir / f"emb_{tag}.npz"
     digest = hashlib.sha256("\n".join(docs).encode()).hexdigest()[:16]
     if cache.exists():
-        z = np.load(cache)
-        complete = bool(z["complete"]) if "complete" in z else False
-        if (complete and str(z["digest"]) == digest
-                and z["emb"].shape[0] == len(docs)
-                and not np.any(np.linalg.norm(z["emb"], axis=1) == 0)):
-            print(f"[{tag}] embeddings from cache {z['emb'].shape}")
-            return z["emb"]
+        # Close the NpzFile before overwriting it: on Windows an open zip
+        # handle prevents np.savez_compressed from replacing a stale cache.
+        with np.load(cache) as z:
+            complete = bool(z["complete"]) if "complete" in z else False
+            cached = z["emb"].copy() if "emb" in z else None
+            digest_ok = "digest" in z and str(z["digest"]) == digest
+        if (complete and digest_ok and cached is not None
+                and cached.shape[0] == len(docs)
+                and not np.any(np.linalg.norm(cached, axis=1) == 0)):
+            print(f"[{tag}] embeddings from cache {cached.shape}")
+            return cached
         print(f"[{tag}] ignoring incomplete/stale cache, re-embedding")
     import torch
     from transformers import AutoModel, AutoTokenizer
@@ -308,12 +318,16 @@ def metrics_block(scores, labels, docs):
 
 
 def engine_score(model_bin, text):
-    """Base score + anti-evasion views, mirroring ModerationEngine."""
+    """Base score + anti-evasion and Banglish-fold views, mirroring ModerationEngine."""
     norm = normalize_text(text)
     base = score_normalized_with_binary(model_bin, norm)
     if base < 0.85 and (base >= 0.30 or has_evasion_markers(norm)):
         for view in evasion_views(norm):
             base = max(base, score_normalized_with_binary(model_bin, view))
+    if base < 0.85 and (base >= 0.30 or has_banglish_fold_markers(norm)):
+        folded = fold_banglish(norm)
+        if folded != norm:
+            base = max(base, score_normalized_with_binary(model_bin, folded))
     return base
 
 
@@ -415,7 +429,9 @@ def main() -> int:
         external_labels: list[int] = []
         if args.external_corpus is not None:
             ext_docs, ext_labels = load_external_corpus(args.external_corpus)
-            seen = set(train_docs) | set(extra_docs)
+            # Exclude all synthetic docs (train and held-out) to avoid leaking
+            # held-out examples into training via exact external duplicates.
+            seen = set(docs) | set(extra_docs)
             for doc, label in zip(ext_docs, ext_labels):
                 if doc in seen:
                     continue

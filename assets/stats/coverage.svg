@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 520" width="880" height="520" role="img" aria-labelledby="title desc">
+  <title id="title">ChatGuard test and golden vector coverage</title>
+  <desc id="desc">223 fixture cases: 80 adversarial cases with expected outcomes 38 block, 31 allow, 11 nudge_or_block; 70 contact-info guard cases (23 contact_link, 22 benign/none, 20 contact_phone, 5 contact_email); 34 normalization golden vectors and 39 Stage 1 golden scores.</desc>
+  <rect x="0.5" y="0.5" width="879" height="519" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <path d="M1 70 H879" stroke="#d0d7de"/>
+  <path d="M1 14 A14 14 0 0 1 15 1 H865 A14 14 0 0 1 879 15 V70 H1 Z" fill="#f6f8fa"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="28" y="32" font-size="19" font-weight="700" fill="#1f2328">Regression and golden vectors</text>
+    <text x="28" y="54" font-size="12" fill="#57606a">223 fixture cases · 80 adversarial + 70 contact-info + 34 normalization + 39 Stage 1</text>
+    <text x="852" y="32" font-size="11" text-anchor="end" fill="#57606a">tests/*.json</text>
+
+    <!-- Adversarial expected outcomes -->
+    <text x="28" y="97" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">80 ADVERSARIAL CASES — EXPECTED OUTCOMES (9 CATEGORIES)</text>
+    <rect x="28" y="108" width="389.5" height="34" rx="4" fill="#cf222e"/>
+    <rect x="417.5" y="108" width="317.8" height="34" fill="#2ea043"/>
+    <rect x="735.3" y="108" width="112.7" height="34" rx="4" fill="#d97706"/>
+    <text x="223" y="129" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">Block · 38 (47.5%)</text>
+    <text x="576" y="129" font-size="12" font-weight="600" text-anchor="middle" fill="#ffffff">Allow · 31 (38.8%)</text>
+    <text x="792" y="129" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">11 (13.8%)</text>
+    <circle cx="34" cy="162" r="4" fill="#d97706"/>
+    <text x="45" y="166" font-size="11" fill="#57606a">nudge_or_block 11 · 1 documented known_fail: "gr8 job, see u l8r" (~0.51 Nudge, expect allow)</text>
+    <text x="28" y="190" font-size="11" fill="#57606a">Categories: harmful_bangla_slurs 23 · benign_hard_negative 16 · harmful_plain 8 · benign_normal 8 ·</text>
+    <text x="28" y="207" font-size="11" fill="#57606a">distress_support 7 · evasion_leet 6 · evasion_spaced 5 · evasion_punctuated 4 · evasion_homoglyph 3</text>
+
+    <!-- Contact-info guard -->
+    <path d="M28 226 H852" stroke="#eaeef2"/>
+    <text x="28" y="250" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">70 CONTACT-INFO GUARD CASES</text>
+    <rect x="28" y="261" width="269.4" height="30" rx="4" fill="#1f6feb"/>
+    <rect x="297.4" y="261" width="257.7" height="30" fill="#2ea043"/>
+    <rect x="555.1" y="261" width="234.3" height="30" fill="#7d4698"/>
+    <rect x="789.4" y="261" width="58.6" height="30" rx="4" fill="#d97706"/>
+    <text x="163" y="281" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">contact_link 23</text>
+    <text x="426" y="281" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">benign / none 22</text>
+    <text x="672" y="281" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">contact_phone 20</text>
+    <text x="819" y="281" font-size="11" font-weight="600" text-anchor="middle" fill="#ffffff">5</text>
+    <circle cx="34" cy="312" r="4" fill="#d97706"/>
+    <text x="45" y="316" font-size="11" fill="#57606a">contact_email 5 (7.1%) · checked before scoring; in Moodboost these show a notice with no seven-day lock</text>
+
+    <!-- Golden vectors -->
+    <path d="M28 336 H852" stroke="#eaeef2"/>
+    <text x="28" y="360" font-size="11" font-weight="700" letter-spacing="0.8" fill="#57606a">GOLDEN VECTORS (PYTHON ↔ C++ PARITY)</text>
+    <rect x="28" y="374" width="400" height="106" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="46" y="398" font-size="12" font-weight="700" fill="#1f2328">Normalization · 34 vectors</text>
+    <text x="46" y="440" font-size="30" font-weight="700" fill="#0f766e">34</text>
+    <text x="108" y="428" font-size="11" font-weight="600" fill="#1f2328">exact Python / C++ parity</text>
+    <text x="108" y="446" font-size="10" fill="#57606a">NFKC · hidden control and joiner stripping</text>
+    <text x="108" y="461" font-size="10" fill="#57606a">Bengali digit folding · placeholder rewriting</text>
+
+    <rect x="452" y="374" width="400" height="106" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="470" y="398" font-size="12" font-weight="700" fill="#1f2328">Stage 1 scores · 39 vectors</text>
+    <rect x="470" y="408" width="254.8" height="20" rx="3" fill="#2ea043"/>
+    <rect x="726.8" y="408" width="109.2" height="20" rx="3" fill="#cf222e"/>
+    <text x="597" y="422" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">Allow 27 (69.2%)</text>
+    <text x="781" y="422" font-size="10" font-weight="600" text-anchor="middle" fill="#ffffff">Block 12 (30.8%)</text>
+    <text x="470" y="446" font-size="10" fill="#57606a">tolerance 0.0001 · scores 0.000157705 to 0.999272853</text>
+    <text x="470" y="463" font-size="10" fill="#57606a">reasons: stage1 37 · stage1_banglish_fold 2</text>
+
+    <text x="28" y="504" font-size="10" fill="#57606a">Every count is taken directly from the JSON fixtures in tests/.</text>
+  </g>
+</svg>

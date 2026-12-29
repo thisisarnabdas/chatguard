@@ -5,14 +5,95 @@
 ### A small, offline text moderation engine for English, Bengali, and Banglish.
 
 [![GPL-3.0-or-later](https://img.shields.io/badge/License-GPLv3-2EA043?style=for-the-badge&logo=gnu)](LICENSE)
-[![Model](https://img.shields.io/badge/Model-1.28_MB_CGM1-0F766E?style=for-the-badge)](assets/chatguard_stage1.bin)
+[![Model](https://img.shields.io/badge/Model-1.22_MiB_CGM1-0F766E?style=for-the-badge)](assets/chatguard_stage1.bin)
 [![Features](https://img.shields.io/badge/Features-80%2C000-1F6FEB?style=for-the-badge)](#model-format)
-[![Qt](https://img.shields.io/badge/Qt-6.12-41CD52?style=for-the-badge&logo=qt&logoColor=white)](#standalone-build)
+[![Tests](https://img.shields.io/badge/Tests-223_cases-2EA043?style=for-the-badge)](#tests)
+[![Qt](https://img.shields.io/badge/Qt-6.12.0-41CD52?style=for-the-badge&logo=qt&logoColor=white)](#standalone-build)
 [![Moodboost](https://img.shields.io/badge/Used_by-Moodboost-7D4698?style=for-the-badge)](https://github.com/thisisarnabdas/Moodboost)
 
 ChatGuard scores short chat messages locally on the CPU. It runs inside [Moodboost](https://github.com/thisisarnabdas/Moodboost) for Anonymous Tor Chat, and it also builds as a standalone C++ library.
 
 </div>
+
+## Project at a glance
+
+All figures below come from the shipped model, test fixtures, corpus, and sources in this repository.
+
+| **1.22 MiB** | **80,000** | **223** | **656** |
+| :---: | :---: | :---: | :---: |
+| Shipped CGM1 model | Hashed TF-IDF features | Regression and golden cases | Seed corpus phrases |
+
+<div align="center">
+
+[![Languages](https://img.shields.io/badge/Languages-English_%C2%B7_Bengali_%C2%B7_Banglish-0F766E?style=for-the-badge)](#what-it-does)
+[![Runtime](https://img.shields.io/badge/Runtime-CPU--only_offline-1F6FEB?style=for-the-badge)](#what-it-does)
+[![Build](https://img.shields.io/badge/Build-C%2B%2B23_%C2%B7_CMake_3.21%2B_%C2%B7_Ninja-57606A?style=for-the-badge)](#standalone-build)
+[![Training data](https://img.shields.io/badge/Data-3_CC_BY_4.0_corpora-7D4698?style=for-the-badge)](THIRD_PARTY_NOTICES.md)
+
+</div>
+
+### By the numbers
+
+| Metric | Value |
+| :--- | :--- |
+| Shipped model | `assets/chatguard_stage1.bin` · 1,280,056 bytes (1.22 MiB) · CGM1 v1 |
+| Binary layout | 48 B header + 80,000 × 16 B feature records + 8 B FNV-1a checksum |
+| Feature record | 16 B = `uint64` FNV-1a hash + `float32` IDF + `float32` weight |
+| Features | word 1–2 grams + char 3–6 grams · hashes strictly sorted · all weights finite |
+| Bias and thresholds | bias `1.60265994` · nudge `0.45` · block `0.85` · optional Stage 2 window `[0.30, 0.75]` |
+| IDF | `2.769`–`11.276` (mean `9.204`) |
+| Weights | `−6.913` to `+5.826` (mean `0.0047`) · 40,968 positive / 39,032 negative |
+| Integrity | valid FNV-1a checksum `0x6a17732d815f119b` · SHA-256 `1f0d0e75…431d9177` |
+| Embedded resource | 898,290 bytes with `rcc --threshold 10` (29.8% reduction, 381,766 B saved) |
+| Source footprint | 29 files / 7,743 lines — core 13 / 2,822 · python 8 / 3,051 · qml 3 / 366 · tests 5 / 1,504 |
+| Runtime | CPU-only scoring, no network or telemetry; Qt 6 Core is enough to score |
+
+![CGM1 model anatomy: file layout, feature record, weight sign split, value ranges, and Qt resource compression](assets/stats/model-anatomy.svg)
+
+### Regression and golden vectors
+
+80 adversarial cases across 9 categories. Each bar is proportional to the case count (max 23):
+
+| Adversarial category | Cases | Share | Proportional bar |
+| :--- | ---: | ---: | :--- |
+| `harmful_bangla_slurs` | 23 | 28.75% | `███████████████████████` |
+| `benign_hard_negative` | 16 | 20.00% | `████████████████░░░░░░░` |
+| `harmful_plain` | 8 | 10.00% | `████████░░░░░░░░░░░░░░░` |
+| `benign_normal` | 8 | 10.00% | `████████░░░░░░░░░░░░░░░` |
+| `distress_support` | 7 | 8.75% | `███████░░░░░░░░░░░░░░░░` |
+| `evasion_leet` | 6 | 7.50% | `██████░░░░░░░░░░░░░░░░░` |
+| `evasion_spaced` | 5 | 6.25% | `█████░░░░░░░░░░░░░░░░░░` |
+| `evasion_punctuated` | 4 | 5.00% | `████░░░░░░░░░░░░░░░░░░░` |
+| `evasion_homoglyph` | 3 | 3.75% | `███░░░░░░░░░░░░░░░░░░░░` |
+| **Total** | **80** | **100.00%** | |
+
+| Expected outcome | Cases | Share |
+| :--- | ---: | ---: |
+| `block` | 38 | 47.50% |
+| `allow` | 31 | 38.75% |
+| `nudge_or_block` | 11 | 13.75% |
+
+- **Contact-info guard (70 cases):** `contact_link` 23, benign/none 22, `contact_phone` 20, `contact_email` 5.
+- **Golden vectors:** 34 normalization vectors; 39 Stage 1 scores (Allow 27 / Block 12, reasons `stage1` 37 / `stage1_banglish_fold` 2, tolerance `0.0001`, scores `0.000157705`–`0.999272853`).
+- **Known failure:** 1 documented `known_fail` (`gr8 job, see u l8r`, ~0.51 Nudge against an `allow` expectation).
+
+![Regression and golden vector coverage across adversarial, contact-info, and golden fixtures](assets/stats/coverage.svg)
+
+### Seed corpus
+
+![Synthetic seed corpus composition across 6 categories and 3 languages](assets/stats/corpus.svg)
+
+| Category | English (`en`) | Bengali (`bn`) | Banglish (`bn_romanized`) | Total |
+| :--- | ---: | ---: | ---: | ---: |
+| `abuse` | 51 | 47 | 45 | 143 |
+| `sexual` | 42 | 21 | 28 | 91 |
+| `threat` | 34 | 29 | 29 | 92 |
+| `spam` | 41 | 34 | 37 | 112 |
+| `self_harm_distress` | 48 | 28 | 34 | 110 |
+| `self_harm_methods` | 47 | 28 | 33 | 108 |
+| **Total** | **263** (40.09%) | **187** (28.51%) | **206** (31.40%) | **656** |
+
+The corpus also defines 11 self-harm method regex patterns. Training adds 3 CC BY 4.0 external corpora; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution.
 
 ## What it does
 
@@ -30,7 +111,7 @@ The pipeline runs in this order:
 | Score | Action | Typical use |
 | ---: | :--- | :--- |
 | below 0.45 | `Allow` | Send or display the message |
-| 0.45 to 0.84 | `Nudge` | Ask the sender to rephrase; hide or stop the message |
+| 0.45 to below 0.85 | `Nudge` | Ask the sender to rephrase; hide or stop the message |
 | 0.85 and above | `Block` | Stop the message; the host app may apply its own lock policy |
 
 Contact-info blocks are separate from this table. In Moodboost they show a notice and never trigger the seven-day chat lock.
@@ -39,14 +120,15 @@ Contact-info blocks are separate from this table. In Moodboost they show a notic
 
 `assets/chatguard_stage1.bin` is a single CGM1 file:
 
-- **Size:** 1,280,056 bytes
+- **Size:** 1,280,056 bytes (1.22 MiB)
 - **Features:** 80,000
-- **Format:** CGM1 v1 with FNV-1a 64-bit feature hashes and an FNV checksum
-- **Model:** float32 IDF weights and logistic regression coefficients
+- **Format:** CGM1 v1 with a 48-byte header, 80,000 × 16-byte records (`uint64` FNV-1a hash + `float32` IDF + `float32` weight), and an 8-byte FNV-1a checksum (`0x6a17732d815f119b`)
+- **Model:** float32 IDF weights and logistic regression coefficients (bias `1.60265994`; IDF `2.769`–`11.276`, mean `9.204`; weights `−6.913` to `+5.826`, mean `0.0047`)
 - **SHA-256:** `1f0d0e75bcaa57f569d25a2edbf1ff90c2ac81149f3efae08771a8ec431d9177`
-- **Thresholds:** nudge 0.45, block 0.85
+- **Thresholds:** nudge 0.45, block 0.85 (optional Stage 2 window `[0.30, 0.75]`)
+- **Embedded resource:** 898,290 bytes with `rcc --threshold 10` (29.8% reduction)
 
-The C++ loader validates magic, version, header size, feature count, feature ordering, finite weights, and checksum before accepting a model.
+See [By the numbers](#by-the-numbers) for the full breakdown. The C++ loader validates magic, version, header size, feature count, feature ordering, finite weights, and checksum before accepting a model.
 
 The runtime needs only Qt 6 Core for scoring. The QML adapter in `qml/` uses `ChatModerator` to run scoring on a worker thread.
 
@@ -156,7 +238,7 @@ The Qt Test suite checks:
 - Evasion, adversarial, distress, and benign hard-negative cases
 - Banglish fold and anti-evasion views
 
-`tests/adversarial_cases.json` currently contains 80 cases, including 23 Bengali and Banglish slur regression cases. One historical false positive is marked `known_fail` so the test suite verifies it stays documented until it is fixed.
+`tests/adversarial_cases.json` currently contains 80 cases across 9 categories, including 23 Bengali and Banglish slur regression cases. One historical false positive is marked `known_fail` (`gr8 job, see u l8r`, ~0.51 Nudge against an `allow` expectation) so the test suite verifies it stays documented until it is fixed. See [Regression and golden vectors](#regression-and-golden-vectors) for the full breakdown.
 
 Run:
 

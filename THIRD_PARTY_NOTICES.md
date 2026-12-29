@@ -7,7 +7,7 @@ ChatGuard is distributed under the GNU General Public License v3.0 or later (`GP
 ## Runtime dependencies
 
 - **Qt 6.12.0** (`Core`, `Qml`, `Quick`, `Test`) - LGPL-3.0-only / GPL-3.0-only (The Qt Company Ltd.)
-- **ONNX Runtime** - only when built with `CHATGUARD_ENABLE_STAGE2=ON`; not included in the default build.
+- **ONNX Runtime** (MIT License, Microsoft Corporation) - only when built with `CHATGUARD_ENABLE_STAGE2=ON`; not included in the default build.
 
 ## Model training data
 
