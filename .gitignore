@@ -1,5 +1,6 @@
 # Build outputs and local training state
 build/
+dist/
 distill_work/
 assets_stage2/
 .venv/
